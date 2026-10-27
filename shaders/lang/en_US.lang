@@ -1,0 +1,394 @@
+# Aqualux Lite - menu labels and tooltips. Hover any setting in-game to read its tooltip.
+# Name colors: §agreen§r = free or nearly free, §eyellow§r = small FPS cost, §cred§r = bigger FPS cost.
+
+# ---------------- Start here ----------------
+option.INFO=§b» How to use these settings (hover me)
+value.INFO.0=
+option.INFO.comment=§lStart here.§r Pick a §eProfile§r first: Low = most FPS, Medium = balanced (default, tuned for an M4 Mac), High = best looks. Then open a page and hover any setting to see what it does. Name colours show the FPS cost: §agreen§r = free, §eyellow§r = small cost, §cred§r = bigger cost. If your FPS is low, turn off §cred§r settings first. Tip: you can always go back by choosing a profile again.
+
+profile.LOW=§aLow (most FPS)
+profile.MEDIUM=§eMedium (recommended)
+profile.HIGH=§cHigh (best looks)
+profile.comment=Profiles change several performance settings at once. §aLow§r: no sun shadows, volumetric clouds, god rays, bloom, mist, glow light or reflections on blocks. §eMedium§r: everything on at balanced quality. §cHigh§r: sharper and longer shadows, smoother clouds and effects, plus water refraction & reflections. Your own look settings (colours, waves, brightness) are not changed.
+
+# ---------------- Pages ----------------
+screen.SHADOWS=Shadows & Lighting
+screen.SHADOWS.comment=Sun and moon shadows, shadow quality, and soft contact shadows in corners.
+screen.WATER=Water Surface
+screen.WATER.comment=How water looks from above: waves, colour, clarity and reflections.
+screen.UNDERWATER=Underwater
+screen.UNDERWATER.comment=How things look while you are swimming: light patterns, sunbeams, fog.
+screen.SKY=Clouds
+screen.SKY.comment=Cloud style, amount, height and speed, and cloud shadows on the ground.
+screen.SUN_MOON=Sun, Moon & Stars
+screen.SUN_MOON.comment=Round glowing sun and moon, sunset colours, the starry night sky and the sun's path.
+screen.EFFECTS=Light & Glow
+screen.EFFECTS.comment=God rays, bloom, handheld light, glowing blocks and ores, sunlight through leaves, sparkling snow, bumpy textures and shiny blocks.
+screen.WEATHER=Weather & Atmosphere
+screen.WEATHER.comment=Wet surfaces and puddles, raindrop ripples, lightning, rainbows, raindrops on screen, snow build-up, fireflies, biome haze and distance fog.
+screen.CAMERA=Camera
+screen.CAMERA.comment=Camera-like effects: auto exposure, depth of field (focus blur), motion blur and lens flare.
+screen.WAVING=Waving Plants
+screen.WAVING.comment=Grass, flowers, crops and leaves moving in the wind.
+screen.COLOR=Brightness & Colour
+screen.COLOR.comment=Overall brightness, colourfulness, light strengths and edge smoothing.
+screen.WORLDS=Nether & End
+screen.WORLDS.comment=Extra atmosphere for the other dimensions: heat haze and lava-lit fog in the Nether; nebula sky, ringed planet, starlight and void mist in the End.
+screen.RESOURCE_PACKS=Resource Packs
+screen.RESOURCE_PACKS.comment=Settings for resource packs that change how blocks look: PBR packs with bump and material maps (VibrantPBR, Patrix, Vanilla Normals Renewed...). Hover the first entry to see which kinds of packs work with Aqualux.
+screen.TROUBLESHOOT=Troubleshooting
+screen.TROUBLESHOOT.comment=Debug views for finding problems. Leave these OFF for normal play.
+
+# ---------------- Shadows & Lighting ----------------
+option.SUN_SHADOWS=§cSun Shadows
+option.SUN_SHADOWS.comment=Real shadows from the sun and moon (trees, buildings, mobs). §cBiggest FPS cost in the pack§r - turning this off is the single best way to gain FPS, but everything will look flatter.
+option.shadowMapResolution=§eShadow Quality
+option.shadowMapResolution.comment=How detailed and sharp shadows are. Higher = crisper shadow edges, lower FPS. §e1536 is a good balance.
+value.shadowMapResolution.1024=1024 (fastest)
+value.shadowMapResolution.1536=1536 (balanced)
+value.shadowMapResolution.2048=2048 (sharp)
+value.shadowMapResolution.3072=3072 (very sharp)
+value.shadowMapResolution.4096=4096 (slow)
+option.shadowDistance=§eShadow Distance
+option.shadowDistance.comment=How far away shadows are drawn. Beyond this, shadows fade out. Longer = more FPS cost and slightly blurrier shadows up close. Keep it at or below your render distance (6 chunks = 96 blocks).
+value.shadowDistance.48.0=48 blocks
+value.shadowDistance.64.0=64 blocks
+value.shadowDistance.80.0=80 blocks
+value.shadowDistance.96.0=96 blocks
+value.shadowDistance.128.0=128 blocks
+value.shadowDistance.160.0=160 blocks
+value.shadowDistance.192.0=192 blocks
+value.shadowDistance.256.0=256 blocks
+option.SHADOW_FILTER=§eShadow Softness Quality
+option.SHADOW_FILTER.comment=How smooth shadow edges are. Hard = pixel-sharp edges (fastest). Soft = smooth edges (default). Softer = smoothest, a bit slower.
+value.SHADOW_FILTER.0=Hard (fastest)
+value.SHADOW_FILTER.1=Soft
+value.SHADOW_FILTER.2=Softer
+option.SHADOW_SOFTNESS=§aShadow Blur
+option.SHADOW_SOFTNESS.comment=How blurry shadow edges are. Lower = sharper, higher = softer and dreamier. No FPS cost.
+option.COLORED_SHADOWS=§aStained Glass Shadows
+option.COLORED_SHADOWS.comment=Sunlight shining through stained glass casts coloured light on the ground. Almost no FPS cost. Needs Water & Glass Shadows on.
+option.FOLIAGE_SHADOWS=§aGrass & Leaf Shadows
+option.FOLIAGE_SHADOWS.comment=§lFast§r: shadows on grass, flowers and leaves are worked out at the corners of each block instead of for every pixel (about 20% faster for foliage, looks almost the same). §lDetailed§r: per pixel, slightly sharper shadow edges on leaves.
+value.FOLIAGE_SHADOWS.0=Fast
+value.FOLIAGE_SHADOWS.1=Detailed
+option.ENTITY_SHADOWS=§eMob Shadows
+option.ENTITY_SHADOWS.comment=Players and mobs cast shadows. Costs some FPS in crowded places (mob farms, arenas). Your own shadow has its own setting (Your Own Shadow).
+option.entityShadowDistanceMul=§eMob Shadow Range
+option.entityShadowDistanceMul.comment=How far away mobs and players still cast shadows, as a share of the shadow distance. §aLower = more FPS where lots of mobs are around§r (mob farms, villages); faraway mob shadows are tiny anyway.
+value.entityShadowDistanceMul.0.25=Quarter (fastest)
+value.entityShadowDistanceMul.0.5=Half
+value.entityShadowDistanceMul.0.75=Three quarters
+value.entityShadowDistanceMul.1.0=Full
+option.PLAYER_SHADOW=§aYour Own Shadow
+option.PLAYER_SHADOW.comment=You cast a shadow on the ground too (also in first person). Turning it off saves a little FPS.
+option.TRANSLUCENT_SHADOWS=§eWater & Glass Shadows
+option.TRANSLUCENT_SHADOWS.comment=Water and stained glass are drawn into the shadow map, for coloured light through stained glass and the moving light patterns under water. §aOff = more FPS near oceans and big glass builds§r, but those effects go away.
+option.BLOCK_ENTITY_SHADOWS=§eChest/Sign Shadows
+option.BLOCK_ENTITY_SHADOWS.comment=Chests, signs, banners, beds and heads cast shadows. Costs FPS in big bases with lots of storage. Off by default.
+option.AMBIENT_OCCLUSION=§eAmbient Occlusion
+option.AMBIENT_OCCLUSION.comment=Soft shadows where blocks meet: corners, under ledges, around the base of walls. Adds depth. Smoothed so it does not look grainy. Small FPS cost.
+option.AO_STRENGTH=§aAO Strength
+option.AO_STRENGTH.comment=How dark the corner shadows from Ambient Occlusion are.
+option.AO_SAMPLES=§eAO Quality
+option.AO_SAMPLES.comment=More samples = smoother, less grainy corner shadows, slightly lower FPS.
+option.ambientOcclusionLevel=§aVanilla Smooth Lighting
+option.ambientOcclusionLevel.comment=Strength of Minecraft's own block-corner darkening. 0 = off, 1 = vanilla. Free.
+
+# ---------------- Water Surface ----------------
+option.WATER_WAVE_STRENGTH=§aWave Height
+option.WATER_WAVE_STRENGTH.comment=How rough the water surface looks. 0 = glassy flat water. Free.
+option.WATER_WAVE_SPEED=§aWave Speed
+option.WATER_WAVE_SPEED.comment=How fast the waves and underwater light patterns move. Free.
+option.WATER_WAVE_DETAIL=§eWave Detail
+option.WATER_WAVE_DETAIL.comment=How many layers of small ripples are on the water. More = more detail up close, slightly lower FPS near big lakes and oceans.
+option.WATER_CLARITY=§aWater Clarity
+option.WATER_CLARITY.comment=How far you can see into water. Higher = clearer, tropical water. Lower = murkier water. Free.
+option.WATER_FOAM=§aShoreline Foam
+option.WATER_FOAM.comment=White, gently moving foam where water is shallow: along beaches, around blocks and boats, and at the bottom of waterfalls. 0 = off. Almost free.
+option.SPLASH_RIPPLES=§aSplash Ripples
+option.SPLASH_RIPPLES.comment=Rings of ripples spread out from your feet when you wade through water or walk through puddles, stronger the faster you go (and from a boat as it moves). A faint ring while you stand in the water. Free.
+option.WATER_SCREEN_EFFECTS=§cRefraction & Reflections
+option.WATER_SCREEN_EFFECTS.comment=Water bends the view of what's underneath, gets its real depth colour (shallow = clear, deep = blue), and can reflect nearby terrain. Costs some FPS when lots of water is on screen. Off = the cheaper standard water.
+option.WATER_REFRACTION=§aRefraction Strength
+option.WATER_REFRACTION.comment=How strongly the water bends what's under it. Only works with §cRefraction & Reflections§r on.
+option.WATER_SSR=§eTerrain Reflections
+option.WATER_SSR.comment=Water reflects nearby blocks and trees, not just the sky. Only works with §cRefraction & Reflections§r on.
+option.SSR_STEPS=§eReflection Quality
+option.SSR_STEPS.comment=Higher = more accurate terrain reflections, lower FPS when looking across water.
+
+# ---------------- Underwater ----------------
+option.WATER_CAUSTICS=§aLight Patterns
+option.WATER_CAUSTICS.comment=The dancing bright net of light on the sea floor and on anything under water. Almost free. Needs Water & Glass Shadows on (Shadows page).
+option.CAUSTICS_STRENGTH=§aLight Pattern Strength
+option.CAUSTICS_STRENGTH.comment=How bright and contrasty the underwater light patterns are.
+option.UNDERWATER_SHAFTS=§eUnderwater Sunbeams
+option.UNDERWATER_SHAFTS.comment=Beams of sunlight cutting down through the water while you swim. Small FPS cost, only while underwater.
+option.SNELL_WINDOW=§aSky Through Surface
+option.SNELL_WINDOW.comment=When you look up from underwater, the sky shows through the surface as a soft glowing circle (real physics, called Snell's window). 0 = off, higher = clearer.
+option.UNDERWATER_FOG=§aUnderwater Fog
+option.UNDERWATER_FOG.comment=How quickly things fade into blue underwater. Lower = see further. Free.
+option.UNDERWATER_DISTORTION=§aUnderwater Wobble
+option.UNDERWATER_DISTORTION.comment=A gentle wavy distortion of your view while underwater. Turn off if it makes you dizzy.
+
+# ---------------- Sky & Clouds ----------------
+option.VOLUMETRIC_CLOUDS=§cVolumetric Clouds
+option.VOLUMETRIC_CLOUDS.comment=3D clouds lit by the sun that glow at sunset. Pick their look with §eCloud Style§r. Off = Minecraft's own flat clouds. Moderate FPS cost when looking at the sky.
+option.CLOUD_STYLE=§eCloud Style
+option.CLOUD_STYLE.comment=§lRealistic§r: soft, puffy, detailed clouds. §lBlocky§r: chunky Minecraft-shaped cloud blocks with soft shader lighting and shading (like Complementary's blocky clouds); they drift as blocks and cast blocky shadows. §lStylized§r: soft shapes with crisp edges and simple cartoon shading. Blocky is usually the cheapest.
+value.CLOUD_STYLE.0=Realistic
+value.CLOUD_STYLE.1=Blocky
+value.CLOUD_STYLE.2=Stylized
+option.CLOUD_LAYERS=§eCloud Layers
+option.CLOUD_LAYERS.comment=1 = one layer of clouds. 2 = adds a second, thinner layer higher up that drifts a bit faster, so clouds sit at different heights like in real life. 2 costs a little more FPS when looking at the sky.
+value.CLOUD_LAYERS.1=1 (one height)
+value.CLOUD_LAYERS.2=2 (two heights)
+option.CLOUD_LAYER2_HEIGHT=§aUpper Layer Height
+option.CLOUD_LAYER2_HEIGHT.comment=How far above the main clouds the second layer floats, in blocks. Only with §eCloud Layers§r set to 2.
+option.HIGH_CIRRUS=§aHigh Wispy Clouds
+option.HIGH_CIRRUS.comment=Thin, feathery streaks very high in the sky, above all other clouds. They glow orange and pink at sunset. Almost free.
+option.BLOCKY_CLOUD_SIZE=§aBlock Width
+option.BLOCKY_CLOUD_SIZE.comment=How wide each cloud block is, in Minecraft blocks (vanilla clouds are 12). Only for the §eBlocky§r style.
+option.BLOCKY_CLOUD_THICKNESS=§aBlock Height
+option.BLOCKY_CLOUD_THICKNESS.comment=How tall the cloud blocks are, in Minecraft blocks (vanilla clouds are 4). Only for the §eBlocky§r style.
+option.CLOUD_STEPS=§eCloud Quality
+option.CLOUD_STEPS.comment=Higher = smoother, more detailed clouds, lower FPS when looking up. Lower this first if clouds cost too much. Realistic and Stylized styles only.
+option.CLOUD_COVERAGE=§aCloud Amount
+option.CLOUD_COVERAGE.comment=How much of the sky is covered by clouds. Rain automatically adds more.
+option.CLOUD_DENSITY=§aCloud Thickness
+option.CLOUD_DENSITY.comment=How solid and dark the clouds look. Lower = wispy, higher = heavy. Realistic and Stylized styles only.
+option.CLOUD_HEIGHT=§aCloud Height
+option.CLOUD_HEIGHT.comment=The height (Y level) the clouds float at. Vanilla clouds are at about 192.
+option.CLOUD_SPEED=§aCloud Speed
+option.CLOUD_SPEED.comment=How fast clouds drift across the sky. 0 = frozen.
+option.CLOUD_SHADOWS=§aCloud Shadows
+option.CLOUD_SHADOWS.comment=Clouds cast big soft moving shadows on the ground and water. Almost free.
+option.CLOUD_SHADOW_STRENGTH=§aCloud Shadow Darkness
+option.CLOUD_SHADOW_STRENGTH.comment=How much a cloud in front of the sun blocks its light. 1.0 = like real life: under a cloud the sunlight and sharp block shadows disappear. Lower = clouds only dim the sun a little.
+option.ROUND_SUN_MOON=§aRound Sun & Moon
+option.ROUND_SUN_MOON.comment=Replaces the square vanilla sun and moon with a round, glowing sun (orange-red when it sets) and a shaded moon that shows its real phase (full, half, crescent) with darker "seas". Off = classic square vanilla sun and moon. Free.
+option.SUN_SIZE=§aSun Size
+option.SUN_SIZE.comment=How big the round sun looks. Only with §aRound Sun & Moon§r on.
+option.MOON_SIZE=§aMoon Size
+option.MOON_SIZE.comment=How big the round moon looks. Only with §aRound Sun & Moon§r on.
+option.SUNSET_INTENSITY=§aSunset Colours
+option.SUNSET_INTENSITY.comment=How strong sunset and sunrise colours are: deep red-orange at the horizon, gold around the sun, pink higher up, violet overhead, and a red afterglow after the sun sets. 0 = plain sky. Free.
+option.SUNSET_PINKNESS=§aPink Sunsets
+option.SUNSET_PINKNESS.comment=How pink sunsets can get. Each Minecraft day gets its own mood, so some evenings are pinker than others. 0 = never pink (red-orange only), higher = pink more often. Free.
+option.AURORA=§aAurora (Northern Lights)
+option.AURORA.comment=Green and purple curtains of light rippling across the night sky. §lCold Biomes§r: only in snowy biomes (fades in as you travel there). §lEvery Night§r: everywhere. Almost free.
+value.AURORA.0=Off
+value.AURORA.1=Cold Biomes
+value.AURORA.2=Every Night
+option.AURORA_BRIGHTNESS=§aAurora Brightness
+option.AURORA_BRIGHTNESS.comment=How bright the northern lights are.
+option.NIGHT_SKY=§aStarry Night Sky
+option.NIGHT_SKY.comment=Twinkling stars that turn with the sky, a faint Milky Way band and a glow around the moon. Replaces vanilla stars. Almost free.
+option.STAR_AMOUNT=§aStar Amount
+option.STAR_AMOUNT.comment=How many stars are in the night sky.
+option.SHOOTING_STARS=§aShooting Stars
+option.SHOOTING_STARS.comment=Every so often, a shooting star streaks across a clear night sky.
+option.sunPathRotation=§aSun Angle
+option.sunPathRotation.comment=Tilts the path of the sun and moon so they don't pass straight overhead. Gives nicer, longer shadows at noon. 0 = vanilla.
+
+# ---------------- Light & Weather Effects ----------------
+option.GODRAYS=§eGod Rays
+option.GODRAYS.comment=Visible sunbeams streaming past trees, buildings and clouds, strongest at sunrise and sunset. Nearly free when Bloom is on (they share the same blurred image); with Bloom off it costs about as much as Bloom.
+option.GODRAYS_STRENGTH=§aGod Ray Strength
+option.GODRAYS_STRENGTH.comment=How bright and visible the sunbeams are.
+option.GODRAYS_SAMPLES=§eGod Ray Quality
+option.GODRAYS_SAMPLES.comment=Higher = smoother sunbeams with less grain, lower FPS when facing the sun.
+option.BLOOM=§cBloom
+option.BLOOM.comment=A soft glow around very bright things only: the sun, torches, lava, glowstone, lanterns, sparkles on water. About 3 FPS on an M4 at 1440p.
+option.BLOOM_STRENGTH=§aBloom Strength
+option.BLOOM_STRENGTH.comment=How strong and wide the glow is. Higher = dreamier.
+option.AUTO_EXPOSURE=§aAuto Exposure
+option.AUTO_EXPOSURE.comment=Like your eyes adjusting: the picture measures how bright the scene is and slowly adapts. Dark caves become easier to see after a moment (even with torches around), and stepping back into daylight is briefly bright. Night still looks like night. Off = fixed brightness based on sky light. Free.
+option.MOTION_BLUR=§eMotion Blur
+option.MOTION_BLUR.comment=Smooth blur when you turn the camera or move quickly, like a film camera. Your hand stays sharp and doesn't leave trails. Works together with §eDepth of Field§r. Small-medium FPS cost. Off by default.
+option.MOTION_BLUR_STRENGTH=§aMotion Blur Strength
+option.MOTION_BLUR_STRENGTH.comment=How long the blur trails are. Only with §eMotion Blur§r on.
+option.DEPTH_OF_FIELD=§eDepth of Field
+option.DEPTH_OF_FIELD.comment=Camera-style focus blur: whatever is in the middle of your screen stays sharp, and things much nearer or further get softly blurry. The focus smoothly follows what you look at, and isn't thrown off by a grass blade or gap flicking past the crosshair. Sharp things never get glowing outlines, and your hand always stays sharp. Medium FPS cost. Off by default.
+option.DOF_STRENGTH=§aFocus Blur Strength
+option.DOF_STRENGTH.comment=How blurry out-of-focus things get. Only with §eDepth of Field§r on.
+option.DOF_FOCUS_SPEED=§aFocus Speed
+option.DOF_FOCUS_SPEED.comment=How quickly the focus shifts when you look at something nearer or further away. §eSlow§r feels cinematic, §eInstant§r snaps right away. Only with §eDepth of Field§r on.
+value.DOF_FOCUS_SPEED.0.5=Slow
+value.DOF_FOCUS_SPEED.1.0=Normal
+value.DOF_FOCUS_SPEED.2.0=Fast
+value.DOF_FOCUS_SPEED.4.0=Instant
+option.DOF_QUALITY=§aFocus Blur Quality
+option.DOF_QUALITY.comment=How many samples make up the blur. Higher is smoother, especially with strong blur, but costs a little more FPS. Only with §eDepth of Field§r on.
+value.DOF_QUALITY.1=Low
+value.DOF_QUALITY.2=Medium
+value.DOF_QUALITY.3=High
+option.LENS_FLARE=§aLens Flare
+option.LENS_FLARE.comment=A subtle camera-style flare when you look toward the sun. Hidden when the sun is blocked by terrain or clouds. Almost free.
+option.LENS_FLARE_STRENGTH=§aLens Flare Strength
+option.LENS_FLARE_STRENGTH.comment=How visible the lens flare is.
+option.HANDHELD_LIGHT=§aHandheld Light
+option.HANDHELD_LIGHT.comment=Holding a torch, lantern, glowstone or other light source lights up your surroundings, like placing it. Soul torches and lanterns give blue light. Free.
+option.WET_SURFACES=§aWet Surfaces in Rain
+option.WET_SURFACES.comment=When it rains, outdoor blocks soak up water: they turn darker and richer, get a soft sheen at low angles and catch bright glints of sun and moon, then dry off slowly over a few minutes. Almost free.
+option.PUDDLE_AMOUNT=§aPuddles
+option.PUDDLE_REFLECTIONS=§aPuddle Reflections
+option.PUDDLE_REFLECTIONS.comment=Puddles mirror the buildings, trees and hills around them, not just the sky. Only costs anything while there are puddles. Off = they reflect only the sky.
+option.PUDDLE_AMOUNT.comment=How much flat ground floods into mirror-like puddles during rain (and for a while after). Wooden floors, wool and carpet soak it up instead. 0 = no puddles.
+option.BIOME_ATMOSPHERE=§aBiome Atmosphere
+option.BIOME_ATMOSPHERE.comment=Each biome gets its own air: warm dusty haze in deserts and badlands, thick mist in swamps, crisp clear air in snowy biomes. Fades smoothly between biomes. Free.
+option.EXTRA_GLOWING_BLOCKS=§aMore Glowing Blocks
+option.EXTRA_GLOWING_BLOCKS.comment=The bright parts of more blocks glow: amethyst crystals, sculk, glow berries, glow lichen, lit candles, lit furnaces, redstone torches, powered redstone dust and repeaters, sea pickles, respawn anchors and more. Free.
+option.GLOW_LIGHT=§eGlow Lights Caves
+option.GLOW_LIGHT.comment=Glowing ores, amethyst, sculk, glow lichen and lit redstone softly light the blocks around them in their own colour: diamond ore casts a cyan glow on the cave wall, amethyst a purple one. Worked out from what's on screen, so a glowing block only lights things while you can see it. Needs §aGlowing Ores§r or §aMore Glowing Blocks§r. Small FPS cost.
+option.GLOW_LIGHT_STRENGTH=§aGlow Light Strength
+option.GLOW_LIGHT_STRENGTH.comment=How much light glowing blocks cast on the blocks around them.
+option.EMISSIVE_STRENGTH=§aGlow Brightness
+option.EMISSIVE_STRENGTH.comment=How brightly all glowing blocks shine: torches, lanterns, lava, glowstone, ores and the blocks above.
+option.RP_INFO=§b» Which resource packs work (hover me)
+value.RP_INFO.0=
+option.RP_INFO.comment=§lPBR packs§r (labPBR format: VibrantPBR, Patrix, Vanilla Normals Renewed...): use the settings on this page. §lHD packs§r (32x to 512x): Bumpy Block Textures adjusts to them by itself. §l3D plant packs§r (Fancy Crops, taller grass...): plants sway as a whole. §lConnected textures§r (Stay True, Overlays...): need the Continuity mod. §lFresh Animations§r: needs the EMF and ETF mods. Not supported: custom sky packs (they need the Celestial mod and replace the shader's own sky) and old-style "SEUS" PBR packs.
+option.PBR_MAPS=§eResource Pack Materials
+value.PBR_MAPS.0=Off
+value.PBR_MAPS.1=Bumps only
+value.PBR_MAPS.2=Bumps + materials
+option.PBR_MAPS.comment=Uses the extra maps that PBR resource packs come with. §lBumps§r: real surface detail (cracks, bricks, wood grain) catching the light, plus soft shadows in the gaps. §lMaterials§r: each pixel's shine and roughness, real metals, glowing parts, light glowing through leaves and sand, and which surfaces soak up rain. Blocks without maps look exactly the same as before. Small FPS cost, even without a PBR pack: set §aOff§r if you don't use one.
+option.PBR_NORMAL_STRENGTH=§aBump Depth
+option.PBR_NORMAL_STRENGTH.comment=How deep the resource pack's bumps look. 1 = as the pack made them. Only with §eResource Pack Materials§r on.
+option.PBR_AO_STRENGTH=§aBump Shadows
+option.PBR_AO_STRENGTH.comment=How dark the gaps and cracks in the resource pack's textures get (from its bump maps). 0 = none, 1 = as the pack made them. Only with §eResource Pack Materials§r on.
+option.PBR_EMISSION=§aPack Glow
+option.PBR_EMISSION.comment=How bright the glowing parts the resource pack marks (lamps, ores, crystals...) shine. 0 = off. Needs §eResource Pack Materials§r set to Bumps + materials.
+option.PBR_SUBSURFACE=§aLight Through Materials
+option.PBR_SUBSURFACE.comment=Sunlight glowing softly through materials the resource pack marks as see-through-ish (sand, snow, wool...). Grass and leaves use §aLeaf Translucency§r instead. Needs §eResource Pack Materials§r set to Bumps + materials.
+option.BUMPY_BLOCKS=§eBumpy Block Textures
+option.BUMPY_BLOCKS.comment=Blocks get fake depth from their own pixel art: light catches the cracks, bumps and edges in stone, wood, bricks and more (up close, where you can see it). Small FPS cost. Works with HD resource packs too; blocks that come with their own bump maps (PBR packs) use those instead.
+option.BUMP_STRENGTH=§aBump Strength
+option.BUMP_STRENGTH.comment=How deep the fake relief looks. Only with §eBumpy Block Textures§r on.
+option.SHINY_BLOCKS=§eShiny & Reflective Blocks
+option.SHINY_BLOCKS.comment=Polished stone, quartz, glazed terracotta, obsidian, ice and calcite get a glossy sheen that reflects the sky, plus a sharp sun highlight. Iron, gold, copper, netherite, diamond, emerald, lapis and amethyst blocks reflect in their own colour like metal. Small FPS cost.
+option.REFLECTION_STRENGTH=§aShine Strength
+option.REFLECTION_STRENGTH.comment=How glossy shiny blocks look.
+option.SHINY_REFLECTIONS=§eShiny Reflections
+option.SHINY_REFLECTIONS.comment=Shiny blocks mirror what's around them, not just the sky: a quartz or polished floor shows the walls and trees beside it, and metal blocks reflect your build in their own colour. Only costs anything while shiny blocks are on screen. Off = they reflect only the sky. Needs §eShiny & Reflective Blocks§r.
+option.FIRE_FLICKER=§aFirelight Flicker
+option.FIRE_FLICKER.comment=Torches, lanterns, campfires, fire and candles flicker gently, and so does the light they cast (and a torch in your hand). Places lit by different torches flicker on their own. 0 = steady light. Free.
+value.FIRE_FLICKER.0.0=Off
+option.FIRELIGHT_WARMTH=§aFirelight Warmth
+option.FIRELIGHT_WARMTH.comment=Torch light looks yellow-white right next to the flame and turns a deeper orange as it fades further away, like real firelight. 0 = the same orange everywhere. Free.
+value.FIRELIGHT_WARMTH.0.0=Off
+option.LEAF_TRANSLUCENCY=§aSunlight Through Leaves
+option.LEAF_TRANSLUCENCY.comment=Leaves, grass and plants glow green-gold when the sun is behind them, like real foliage (only where sunlight actually reaches them). 0 = off. Free.
+option.SNOW_SPARKLE=§aSnow & Sand Sparkle
+option.SNOW_SPARKLE.comment=Tiny glints twinkle on snow, sand and packed ice in sunlight, changing as you move. 0 = off. Free.
+option.GLOWING_ORES=§aGlowing Ores
+option.GLOWING_ORES.comment=The gem and metal spots in ores (diamond, emerald, lapis, redstone, gold, copper, iron, nether gold and quartz) glow softly and shimmer, so they stand out in dark caves. Only the spots glow, not the rock. Does not show ores through walls. Free.
+option.ORE_GLOW_STRENGTH=§aOre Glow Strength
+option.ORE_GLOW_STRENGTH.comment=How brightly ore spots glow. Higher = easier to spot in caves.
+option.NETHER_BRIGHTNESS=§aNether Brightness
+option.NETHER_BRIGHTNESS.comment=How bright the Nether's warm ambient light is (it's tinted by the biome: red, blue, teal...). Raise it if the Nether feels too dark. Free.
+option.END_BRIGHTNESS=§aEnd Brightness
+option.END_BRIGHTNESS.comment=How bright the End is. Blocks are lit by the End's violet star (faces turned toward it are bright, others in soft purple shade). Free.
+option.NETHER_ATMOSPHERE=§aNether Atmosphere
+option.NETHER_ATMOSPHERE.comment=Hot air shimmers in the distance, the fog is thicker, and fog near the lava ocean glows orange from the lava below. Also smoothly hides the edge of the render distance in the Nether. Almost free.
+option.HEAT_HAZE_STRENGTH=§aHeat Haze Strength
+option.HEAT_HAZE_STRENGTH.comment=How much the hot Nether air wobbles. 0 = no shimmer (keeps the glowing fog).
+option.END_NEBULA=§aEnd Nebula Sky
+option.END_NEBULA.comment=Replaces the flat End sky with deep space: glowing magenta, violet and teal nebulae with dark dust lanes, a galactic band, twinkling and coloured stars, and the bright star that lights the End. Almost free.
+option.END_PLANET=§aRinged Planet
+option.END_PLANET.comment=A giant ringed planet hangs in the End sky, lit by the End's star, with glowing atmosphere and shadowed rings. Only with §aEnd Nebula Sky§r on. Free.
+option.NEBULA_BRIGHTNESS=§aNebula Brightness
+option.NEBULA_BRIGHTNESS.comment=How bright the nebula clouds in the End sky are.
+option.FOG_DENSITY=§aDistance Haze
+option.FOG_DENSITY.comment=How hazy faraway land looks. 0 = no haze (only the edge of the world fades out).
+option.RAINBOWS=§aRainbows
+option.RAINBOWS.comment=After rain stops, a rainbow appears in the sky opposite the sun (with a faint second bow above it) and fades over a few minutes as things dry. Needs the sun fairly low. Free.
+option.RAIN_RIPPLES=§eRain Ripples
+option.RAIN_RIPPLES.comment=Raindrops make little expanding rings on water and puddles while it rains (not under roofs or in snowy biomes). Small FPS cost in the rain.
+option.LIGHTNING_FLASH=§aLightning Flashes
+option.LIGHTNING_FLASH.comment=During thunderstorms each lightning strike briefly lights up the world, sky and clouds with a flickering blue-white flash, stronger when it strikes nearby. 0 = off. Free.
+option.RAIN_ON_SCREEN=§aRaindrops on Screen
+option.RAIN_ON_SCREEN.comment=When you stand in the rain, water drops gather on the "camera lens", bend the view behind them, evaporate and sometimes slide down. They fade when you go under a roof. Almost free.
+option.SNOW_ACCUMULATION=§aSnow Builds Up
+option.SNOW_ACCUMULATION.comment=During snowfall in cold biomes, the tops of blocks under open sky slowly turn white (patchy at first, then fully covered), and the snow melts away again after it stops. Free.
+option.FIREFLIES=§eFireflies
+option.FIREFLIES.comment=Small blinking fireflies drift around near your height on clear, warm nights (more in swamps, none in snowy or dry biomes). Small FPS cost at night only.
+option.FIREFLY_AMOUNT=§aFirefly Amount
+option.FIREFLY_AMOUNT.comment=How many fireflies there are.
+option.ATMOSPHERIC_DEPTH=§aAtmospheric Depth
+option.ATMOSPHERIC_DEPTH.comment=Makes faraway land look really far away: the air between turns it soft blue and hazy, mountain tops stay clearer than valleys, and the haze glows warm toward the sun (orange at sunset). Best with Distant Horizons. 0 = plain grey haze. Free.
+value.ATMOSPHERIC_DEPTH.0.0=Off
+option.VALLEY_MIST=§aValley Mist
+option.VALLEY_MIST.comment=A layer of low mist lies on rivers, lakes and valley floors, thinning out higher up, so from a hill you look down on misty valleys. Thickest around sunrise, it burns off through the morning and comes back in the evening and after rain. More in swamps, almost none in deserts. Nearly free (the sunbeams are §eLight Beams§r).
+option.MIST_DENSITY=§aMist Thickness
+option.MIST_DENSITY.comment=How thick the valley mist gets.
+option.MIST_HEIGHT=§aMist Height
+option.MIST_HEIGHT.comment=How far up from sea level the mist reaches before it fades out (in blocks). Higher = the mist climbs up hillsides and you are more often inside it.
+option.MIDDAY_MIST=§aMidday Mist
+option.MIDDAY_MIST.comment=How much mist stays in the middle of the day, compared to sunrise. 0 = it clears completely.
+value.MIDDAY_MIST.0.0=None
+value.MIDDAY_MIST.1.0=Same as sunrise
+option.LIGHT_BEAMS=§eLight Beams
+option.LIGHT_BEAMS.comment=Sunbeams through the mist: trees, hills and buildings cast shafts of shadow through it, and the light streams through gaps in the leaves and clouds. Strongest looking toward a low sun. Needs §eValley Mist§r and §cSun Shadows§r. Small FPS cost.
+option.MOON_BEAMS=§aMoonlight Beams
+option.MOON_BEAMS.comment=At night the mist glows silvery around the moon, and moonlight streams through the trees in soft beams. Brightest at full moon, fading with the moon's phase (none at new moon); the god rays follow the moon's phase too. Needs §aValley Mist§r (beams also need §eLight Beams§r). Free.
+value.MOON_BEAMS.0.0=Off
+option.WIND=§aWind
+option.WIND.comment=Every in-game day has its own wind, from calm to blustery. On windy days the clouds and mist patches drift faster, the mist is thinner, and plants and leaves sway harder. In rain, and even more in thunderstorms, plants flutter in quick gusts and bend over in the wind. 0 = the same gentle breeze every day. Free.
+value.WIND.0.0=Always calm
+option.BORDER_FOG=§aEdge-of-World Fog
+option.BORDER_FOG.comment=Softly fades out the land at the edge of your render distance, so you don't see chunks just stop. Off = see right to the edge. Free.
+
+# ---------------- Waving Plants ----------------
+option.WAVING_PLANTS=§aWaving Grass & Plants
+option.WAVING_PLANTS.comment=Grass, flowers, crops, vines, kelp and seagrass sway in the wind. Free.
+option.WAVING_LEAVES=§aWaving Leaves
+option.WAVING_LEAVES.comment=Tree leaves gently rustle in the wind. Free.
+option.WAVING_STRENGTH=§aWind Strength
+option.WAVING_STRENGTH.comment=How far plants and leaves bend. Rain makes the wind stronger automatically.
+option.WAVING_SPEED=§aWind Speed
+option.WAVING_SPEED.comment=How fast plants and leaves sway.
+
+# ---------------- Brightness & Colour ----------------
+option.COLOR_PRESET=§aColour Preset
+option.COLOR_PRESET.comment=One-click looks, on top of the settings below. §lNatural§r: as designed. §lVibrant§r: richer colours. §lCinematic§r: teal shadows and warm highlights, like a film. §lWarm & Cozy§r: golden and soft. §lCool & Moody§r: blue-grey, muted and darker. Free.
+value.COLOR_PRESET.0=Natural
+value.COLOR_PRESET.1=Vibrant
+value.COLOR_PRESET.2=Cinematic
+value.COLOR_PRESET.3=Warm & Cozy
+value.COLOR_PRESET.4=Cool & Moody
+option.EXPOSURE=§aBrightness
+option.EXPOSURE.comment=Overall image brightness, like a camera exposure. Raise it if the game looks too dark.
+option.SATURATION=§aColourfulness
+option.SATURATION.comment=How vivid colours are. 1.0 = natural, higher = more colourful.
+option.CONTRAST=§aContrast
+option.CONTRAST.comment=Difference between dark and bright parts of the picture. Higher = punchier, deeper shadows; lower = flatter and softer. 1.0 = normal. Free.
+option.COLOR_TEMPERATURE=§aColour Temperature
+option.COLOR_TEMPERATURE.comment=Tints the whole picture. Negative = cooler, bluer (crisp, wintry). Positive = warmer, more golden (cosy, sunny). 0 = neutral. Free.
+value.COLOR_TEMPERATURE.-2.0=-2 (cold)
+value.COLOR_TEMPERATURE.0.0=0 (neutral)
+value.COLOR_TEMPERATURE.2.0=+2 (warm)
+option.SHARPENING=§aSharpening
+option.SHARPENING.comment=Makes block textures look crisper. Built so it never adds bright outlines around objects. 0 = off. Almost free.
+option.SUN_BRIGHTNESS=§aSunlight Strength
+option.SUN_BRIGHTNESS.comment=How bright direct sunlight is. Higher = stronger contrast between sun and shade.
+option.SKY_BRIGHTNESS=§aSky Brightness
+option.SKY_BRIGHTNESS.comment=How bright the sky and distant haze are.
+option.AMBIENT_BRIGHTNESS=§aShade Brightness
+option.AMBIENT_BRIGHTNESS.comment=How bright areas in shadow are (light from the sky). Raise it if shadows look too dark.
+option.BLOCK_LIGHT_BRIGHTNESS=§aTorch Light Strength
+option.BLOCK_LIGHT_BRIGHTNESS.comment=How bright torches, lanterns and other light blocks are.
+option.MIN_LIGHT=§aCave Darkness
+option.MIN_LIGHT.comment=The minimum light in completely dark places like caves. 0 = pitch black, higher = you can see a bit without torches.
+option.NIGHT_BRIGHTNESS=§aNight Brightness
+option.NIGHT_BRIGHTNESS.comment=How bright the world is at night (moonlight and night sky light). Raise it if nights feel too dark to play. Does not affect caves (see Minimum Light). Free.
+option.VIGNETTE=§aVignette
+option.VIGNETTE.comment=Darkens the edges of the screen slightly, like a camera lens. 0 = off.
+option.FXAA=§aAnti-Aliasing (FXAA)
+option.FXAA.comment=Smooths jagged, stair-stepped outlines of blocks against the sky and against each other. Only touches real edges, so block textures stay crisp. Very small FPS cost.
+
+# ---------------- Troubleshooting ----------------
+option.SHADOW_DEBUG=§7Shadow Debug View
+option.SHADOW_DEBUG.comment=Colours surfaces by sunlight: green = sunlit, red = in shadow, blue = beyond shadow distance. For finding shadow problems only - leave OFF.
+option.WATER_DEBUG=§7Water Debug View
+option.WATER_DEBUG.comment=Splits water into three strips (scene copy, depth bands, normal water) to diagnose glitchy water. Leave OFF.
