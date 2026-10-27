@@ -45,6 +45,9 @@ void main() {
 #if defined OVERWORLD && defined VOLUMETRIC_CLOUDS && defined CLOUD_SHADOWS
     sunVis *= cloudShadow(worldPos);
 #endif
+#ifdef TAA
+    taaJitter(gl_Position);
+#endif
 }
 #endif
 

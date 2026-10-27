@@ -1,4 +1,4 @@
 #version 120
 #define FSH
 #define OVERWORLD
-#include "/program/glow.glsl"
+#include "/program/bloomdown.glsl"

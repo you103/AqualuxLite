@@ -171,6 +171,9 @@ void main() {
     // the shader on Apple's compiler.)
     if (dhHandoff) gl_Position = gl_ProjectionMatrix * (gbufferModelView * vec4(blockCenter, 1.0));
 #endif
+#ifdef TAA
+    taaJitter(gl_Position);
+#endif
 }
 #endif
 
@@ -246,7 +249,92 @@ vec3 mainLightDir() {
 #endif
 }
 
+#if defined PARALLAX && defined PBR_ON && defined TERRAIN
+  #define POM_ON
+// Parallax: the pack's height map (bump map alpha: 1 = top, 0 = deepest) is treated as real
+// relief PARALLAX_DEPTH blocks deep. The view ray is marched down into it to find which
+// texture pixel it really hits, so stones stand out and gaps sink in as you move around.
+// All reads use the face's own texture gradients (the shifted coordinate jumps where it
+// wraps, which would otherwise pick a tiny mipmap there: a seam).
+vec2 pomWrap(vec2 uv) { // stay inside this face's texture; it tiles
+    vec2 lo = spriteBox.xy - spriteBox.zw, size = 2.0 * spriteBox.zw;
+    return lo + fract((uv - lo) / size) * size;
+}
+float pomHeight(vec2 uv, vec2 dx, vec2 dy) {
+    return texture2DGradARB(normals, pomWrap(uv), dx, dy).a;
+}
+// Returns the shifted texture coordinate; hitDepth = how far below the top it hit (0..1)
+vec2 parallaxMap(vec2 uv, vec3 Vt, float strength, vec2 dx, vec2 dy, out float hitDepth) {
+    hitDepth = 0.0;
+    // Texture units per block of sideways travel (one face texture spans one block)
+    vec2 perBlock = 2.0 * spriteBox.zw;
+    vec2 maxShift = Vt.xy / max(-Vt.z, 0.12) * PARALLAX_DEPTH * strength * perBlock;
+    // More steps when looking along the surface, where the ray crosses more texture
+    float steps = floor(mix(float(PARALLAX_QUALITY) * 0.35, float(PARALLAX_QUALITY), 1.0 - abs(Vt.z)));
+    float dl = 1.0 / steps;
+    vec2 duv = maxShift * dl;
+    float layer = 1.0;
+    float h = pomHeight(uv, dx, dy);
+    vec2 prevUv = uv;
+    float prevLayer = layer, prevH = h;
+    for (int i = 0; i < PARALLAX_QUALITY; i++) {
+        if (h >= layer) break;
+        prevUv = uv; prevLayer = layer; prevH = h;
+        uv += duv; layer -= dl;
+        h = pomHeight(uv, dx, dy);
+    }
+    // Between the last step above the surface and the first one below it: where they cross
+    float above = prevLayer - prevH, below = h - layer;
+    float t = above + below > 1e-5 ? above / (above + below) : 0.0;
+    uv = mix(prevUv, uv, t);
+    hitDepth = 1.0 - mix(prevLayer, layer, t);
+    return uv;
+}
+// Sunlight left at a parallax hit: march up toward the light; any higher texture pixel in
+// the way shades it (softly, by how far it sticks out above the ray)
+float parallaxShadow(vec2 uv, float hitDepth, vec3 Lt, float strength, vec2 dx, vec2 dy) {
+    if (Lt.z <= 0.02 || hitDepth < 0.004) return 1.0;
+    vec2 perBlock = 2.0 * spriteBox.zw;
+    const int STEPS = 16;
+    float dl = max(hitDepth, 0.05) / float(STEPS);
+    vec2 duv = Lt.xy / Lt.z * PARALLAX_DEPTH * strength * perBlock * dl;
+    float layer = 1.0 - hitDepth, blocked = 0.0;
+    for (int i = 1; i <= STEPS; i++) {
+        uv += duv; layer += dl;
+        if (layer > 1.0) break;
+        blocked = max(blocked, (pomHeight(uv, dx, dy) - layer) * 12.0);
+    }
+    return 1.0 - clamp(blocked, 0.0, 1.0);
+}
+#endif
+
 void main() {
+    vec2 tc = texcoord; // (where the textures are read: parallax shifts it)
+#ifdef POM_ON
+    vec2 tdx = dFdx(texcoord), tdy = dFdy(texcoord);
+    vec3 pomVp = (gbufferModelView * vec4(worldPos - cameraPosition, 1.0)).xyz;
+    mat3 pomTbn = cotangentFrame(normalize(viewNormalV), pomVp, texcoord);
+    vec3 pomT = normalize(pomTbn[0]), pomB = normalize(pomTbn[1]), pomN = pomTbn[2];
+    // Fades out with distance; not on leaves and plants (material 1/2): thin cutouts with
+    // nothing to sink into
+    float pomFade =(1.0 - smoothstep(float(PARALLAX_DISTANCE) * 0.7, float(PARALLAX_DISTANCE), length(pomVp)))
+            * (material > 0.5 && material < 2.5 ? 0.0 : 1.0);
+    float pomDepth = 0.0;
+    if (pomFade > 0.0) {
+        vec3 Vv = normalize(pomVp);
+        vec3 Vt = vec3(dot(Vv, pomT), dot(Vv, pomB), dot(Vv, pomN));
+        if (Vt.z < -0.01) tc = pomWrap(parallaxMap(texcoord, Vt, pomFade, tdx, tdy, pomDepth));
+    }
+  #ifdef PARALLAX_SHADOWS
+    if (pomDepth > 0.004) {
+        vec3 Lv = mainLightDir();
+        gPomShadow = parallaxShadow(tc, pomDepth, vec3(dot(Lv, pomT), dot(Lv, pomB), dot(Lv, pomN)), pomFade, tdx, tdy);
+    }
+  #endif
+  #define SAMPLE_TC(s) texture2DGradARB(s, tc, tdx, tdy)
+#else
+  #define SAMPLE_TC(s) texture2D(s, tc)
+#endif
 #ifdef DH_PROGRAM
     if (insideVanillaRange(worldPos - cameraPosition)) discard;
     // LODs have no textures: add quarter-block value noise so they don't look flat
@@ -254,7 +342,7 @@ void main() {
     float n = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
     vec4 albedo = vec4(glcolor.rgb * (0.94 + n * 0.12), 1.0);
 #else
-    vec4 albedo = texture2D(gtexture, texcoord) * glcolor;
+    vec4 albedo = SAMPLE_TC(gtexture) * glcolor;
   #ifndef SOLID_PASS
     // Cutout blocks (leaves, grass, flowers...). Solid blocks skip this: a shader that can
     // discard pixels stops the GPU from skipping hidden surfaces.
@@ -266,14 +354,14 @@ void main() {
 #endif
     vec3 alb = toLinear(albedo.rgb);
 #ifdef PBR_ON
-    vec4 nrmTex = texture2D(normals, texcoord);
+    vec4 nrmTex = SAMPLE_TC(normals);
     vec2 nxy = nrmTex.rg * 2.0 - 1.0;
     // (not Iris's flat stand-in, and a real tilt: a blank read gives an impossible one)
     bool hasNormalMap = maxOf(abs(nrmTex.rgb - vec3(127.0 / 255.0, 127.0 / 255.0, 1.0))) + (1.0 - nrmTex.a) > 0.6 / 255.0
                      && dot(nxy, nxy) < 1.1;
 #endif
 #ifdef PBR_SPECULAR
-    vec4 spcTex = texture2D(specular, texcoord);
+    vec4 spcTex = SAMPLE_TC(specular);
     bool hasSpec = dot(spcTex, vec4(1.0)) > 0.5 / 255.0;
     float pbrSmooth = spcTex.r;
     float f0i = spcTex.g * 255.0, bChan = spcTex.b * 255.0;

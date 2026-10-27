@@ -1,9 +1,9 @@
-// Glow pass (composite9, 1/4 size): bloom, god rays and the lens flare, all soft and smooth,
+// Glow pass (composite10, 1/4 size): bloom, god rays and the lens flare, all soft and smooth,
 // worked out here for a quarter of the pixels instead of in final for every pixel (~1 ms
 // cheaper at 1440p). final adds the result with a single read. Output: colortex1 (a 1/4-size
 // buffer), rgb = light to add to the picture (before exposure).
-// Reads composite7's 1/4 copy (colortex1: rgb = picture, a = smoothed open-sky mask) and
-// composite8's 1/16 copy (colortex10), from before this pass writes colortex1.
+// Reads composite8's 1/4 copy (colortex1: rgb = picture, a = smoothed open-sky mask) and
+// composite9's 1/16 copy (colortex10), from before this pass writes colortex1.
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
 #include "/lib/common.glsl"

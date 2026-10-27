@@ -283,7 +283,7 @@ void main() {
     if (!isSky) skyMask = abs(scene.a - 1.5) < 0.05 ? 1.5 : (scene.a >= 0.0 && scene.a <= 1.0 ? scene.a : 0.8);
 #endif
     // The open sky is stored as 2 + mask (0..1.5 is left for the glow light marks on blocks):
-    // god rays (composite7) and the lens flare read it back with clamp(a - 2, 0, 1)
+    // god rays (composite8) and the lens flare read it back with clamp(a - 2, 0, 1)
     if (isSky) skyMask += 2.0;
 
 #if defined AMBIENT_OCCLUSION && !defined HALF_RES_AO

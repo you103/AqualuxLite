@@ -85,3 +85,25 @@ float vanillaFade(vec3 playerPos) {
 #ifdef DH_PROGRAM
 bool insideVanillaRange(vec3 playerPos) { return length(playerPos.xz) < far * 0.68 && abs(playerPos.y) < far - 16.0; }
 #endif
+
+#if defined TAA && defined VSH
+uniform int frameCounter;
+// Temporal anti-aliasing: every frame the whole picture is shifted by a different fraction
+// of a pixel (a Halton 2,3 pattern, 8 frames long), so blending frames together samples
+// each pixel at many spots. Call at the very end of a gbuffers vertex shader.
+float taaHalton(int i, int base) {
+    float f = 1.0, r = 0.0;
+    for (int k = 0; k < 4; k++) {
+        if (i <= 0) break;
+        f /= float(base);
+        r += f * float(i - (i / base) * base);
+        i /= base;
+    }
+    return r;
+}
+void taaJitter(inout vec4 pos) {
+    int i = frameCounter - (frameCounter / 8) * 8 + 1;
+    vec2 offs = vec2(taaHalton(i, 2), taaHalton(i, 3)) - 0.5;
+    pos.xy += offs * 2.0 / vec2(viewWidth, viewHeight) * pos.w;
+}
+#endif

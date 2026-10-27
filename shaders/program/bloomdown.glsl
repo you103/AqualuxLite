@@ -1,11 +1,11 @@
 // Bloom: small blurred copies of the picture for final's glow, made with two tiny passes
 // instead of Iris building a full mipmap chain of the screen every frame (several times
 // cheaper). Each pixel is the average of a 4x4 block of the level above it:
-//   composite7 (BLOOM_FIRST): 1/4 size from the picture  -> colortex1 (a 1/4-size buffer)
-//   composite8:               1/16 size from the 1/4 copy -> colortex10 (a 1/16-size buffer)
+//   composite8 (BLOOM_FIRST): 1/4 size from the picture  -> colortex1 (a 1/4-size buffer)
+//   composite9:               1/16 size from the 1/4 copy -> colortex10 (a 1/16-size buffer)
 // The 1/4 copy's alpha is the open-sky mask averaged over 8x8 pixels (twice the block, so
-// leaves and fences don't make the rays grainy): god rays march through it, so composite7
-// also runs for god rays alone. composite8 also works out auto exposure and autofocus
+// leaves and fences don't make the rays grainy): god rays march through it, so composite8
+// also runs for god rays alone. composite9 also works out auto exposure and autofocus
 // (colortex8), which saves the separate pass for them.
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"

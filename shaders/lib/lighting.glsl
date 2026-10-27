@@ -36,6 +36,9 @@ float gAO = 1.0;
 // Shadow lookups always use the plain NdotL so bumps can't cause shadow speckles.
 float gLightingNdotL = -2.0;
 
+// Sunlight left after the raised parts of a parallax surface shade this spot (1 = none)
+float gPomShadow = 1.0;
+
 #ifdef USE_SHADOW_MAP
 vec3 getSunShadow(vec3 shadowClip, vec3 worldPos, float skyLM, float NdotL) {
     float edge     = max(abs(shadowClip.x), abs(shadowClip.y));
@@ -92,6 +95,7 @@ vec3 shadeSurface(vec3 alb, vec2 lm, float NdotL, vec3 shadowClip, vec3 worldPos
 #if defined VOLUMETRIC_CLOUDS && defined CLOUD_SHADOWS
         sh *= cloudShadow(worldPos);
 #endif
+        sh *= gPomShadow;
         gSunVisibility = clamp(luma(sh), 0.0, 1.0) * smoothstep(0.0, 0.1, lm.y);
         float nl = gLightingNdotL > -1.5 ? max(gLightingNdotL, 0.0) : NdotL;
         light += lightCol * (nl * smoothstep(0.0, 0.1, lm.y)) * sh;

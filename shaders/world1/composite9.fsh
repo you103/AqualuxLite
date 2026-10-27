@@ -1,4 +1,4 @@
 #version 120
 #define FSH
 #define END
-#include "/program/glow.glsl"
+#include "/program/bloomdown.glsl"

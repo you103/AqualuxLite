@@ -15,6 +15,9 @@ void main() {
     vec3 lightCol;
     getLightColors(lightCol, ambientCol);
     gl_Position = ftransform();
+#ifdef TAA
+    taaJitter(gl_Position);
+#endif
 }
 #endif
 

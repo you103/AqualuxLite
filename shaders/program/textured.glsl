@@ -26,6 +26,9 @@ void main() {
     glcolor  = gl_Color;
     getLightColors(lightCol, ambientCol);
     gl_Position = ftransform();
+#ifdef TAA
+    taaJitter(gl_Position);
+#endif
 }
 #endif
 

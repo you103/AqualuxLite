@@ -1,4 +1,4 @@
 #version 120
 #define VSH
 #define NETHER
-#include "/program/glow.glsl"
+#include "/program/bloomdown.glsl"

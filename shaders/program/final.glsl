@@ -117,7 +117,7 @@ vec3 fxaa(vec2 uv) {
 #endif
 
 #ifdef GLOW_PASS
-uniform sampler2D colortex1; // bloom + god rays + lens flare at 1/4 size (glow pass, composite9)
+uniform sampler2D colortex1; // bloom + god rays + lens flare at 1/4 size (glow pass, composite10)
 
 // One smooth (bilinear) read of the glow (a 1/4-size buffer)
 vec3 glowAt(vec2 uv) {
@@ -229,7 +229,7 @@ vec3 acesFilm(vec3 x) {
 }
 
 void main() {
-#ifdef FXAA
+#if defined FXAA && !defined TAA // (TAA already smoothed the edges)
     vec3 col = fxaa(texcoord);
 #else
     vec3 col = texture2D(colortex0, texcoord).rgb;

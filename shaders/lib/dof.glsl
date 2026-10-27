@@ -1,5 +1,5 @@
 // Depth of field helpers shared by its passes:
-//   composite8  autofocus (lib/camerastate.glsl; composite2 with Bloom off)
+//   composite9  autofocus (lib/camerastate.glsl; composite2 with Bloom off)
 //   composite3  half-size copy of the picture with 1/distance in alpha (dofdown)
 //   composite4  1/16-size tiles: biggest blur of anything in front of the focus (doftiles)
 //   composite5  the blur itself, at half size (dof)

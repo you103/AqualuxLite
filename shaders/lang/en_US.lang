@@ -261,6 +261,16 @@ option.PBR_EMISSION=§aPack Glow
 option.PBR_EMISSION.comment=How bright the glowing parts the resource pack marks (lamps, ores, crystals...) shine. 0 = off. Needs §eResource Pack Materials§r set to Bumps + materials.
 option.PBR_SUBSURFACE=§aLight Through Materials
 option.PBR_SUBSURFACE.comment=Sunlight glowing softly through materials the resource pack marks as see-through-ish (sand, snow, wool...). Grass and leaves use §aLeaf Translucency§r instead. Needs §eResource Pack Materials§r set to Bumps + materials.
+option.PARALLAX=§c3D Surface Depth (Parallax)
+option.PARALLAX.comment=Uses the resource pack's height maps to give blocks real depth: stones in cobblestone stick out, the gaps between bricks sink in, bark has grooves, and it all shifts correctly as you move your head. Needs a PBR pack with height maps (Optimum Realism, Patrix, LRT...) and §eResource Pack Materials§r on. Blocks without height maps aren't touched. Bigger FPS cost up close on walls and floors.
+option.PARALLAX_SHADOWS=§eDepth Shadows
+option.PARALLAX_SHADOWS.comment=The raised parts of a §c3D Surface Depth§r texture cast tiny sun shadows into the gaps beside them, so the relief reads even in flat light. Small extra cost on top of 3D Surface Depth.
+option.PARALLAX_DEPTH=§a3D Depth
+option.PARALLAX_DEPTH.comment=How deep the relief goes, in blocks. 0.2 = a fifth of a block between the highest and lowest point. Higher looks more dramatic but stretches at very low viewing angles.
+option.PARALLAX_QUALITY=§e3D Depth Quality
+option.PARALLAX_QUALITY.comment=How many steps the shader takes into each surface. More = cleaner edges on deep, steep relief (seen best on walls at a low angle), and more FPS cost. 32 looks good; 64-128 for screenshots.
+option.PARALLAX_DISTANCE=§e3D Depth Distance
+option.PARALLAX_DISTANCE.comment=How far away (in blocks) surfaces still get §c3D Surface Depth§r; it fades out smoothly before this. Further away the relief is too small to see anyway, so lower = more FPS.
 option.BUMPY_BLOCKS=§eBumpy Block Textures
 option.BUMPY_BLOCKS.comment=Blocks get fake depth from their own pixel art: light catches the cracks, bumps and edges in stone, wood, bricks and more (up close, where you can see it). Small FPS cost. Works with HD resource packs too; blocks that come with their own bump maps (PBR packs) use those instead.
 option.BUMP_STRENGTH=§aBump Strength
@@ -386,6 +396,8 @@ option.VIGNETTE=§aVignette
 option.VIGNETTE.comment=Darkens the edges of the screen slightly, like a camera lens. 0 = off.
 option.FXAA=§aAnti-Aliasing (FXAA)
 option.FXAA.comment=Smooths jagged, stair-stepped outlines of blocks against the sky and against each other. Only touches real edges, so block textures stay crisp. Very small FPS cost.
+option.TAA=§eTemporal Anti-Aliasing (TAA)
+option.TAA.comment=The smoothest picture: each frame is drawn shifted by a tiny fraction of a pixel and the frames are blended, so edges are smooth and detailed HD textures, grass and gravel stop shimmering and sparkling in the distance. Moving things are kept from leaving trails. Replaces §aFXAA§r while on. Try §aSharpening§r 0.25-0.5 with it for extra crispness. Medium FPS cost (one full-size pass, plus the fog pass can no longer be merged into the last one).
 
 # ---------------- Troubleshooting ----------------
 option.SHADOW_DEBUG=§7Shadow Debug View

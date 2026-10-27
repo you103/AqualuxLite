@@ -499,7 +499,7 @@ vec4 sceneEffects(vec2 texcoord, vec3 colIn, bool useColIn) {
     col *= 1.0 - dark * smoothstep(2.0, 12.0, dist);
 
     // Alpha = open-sky mask (2 + sky x cloud transmittance, 0 for anything solid or water);
-    // god rays march through a small copy of it (composite7) and the lens flare checks it
+    // god rays march through a small copy of it (composite8) and the lens flare checks it
     return vec4(col, isSky ? scene.a : 0.0);
 }
 

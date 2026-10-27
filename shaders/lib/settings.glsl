@@ -161,6 +161,11 @@ const float drynessHalfLife = 600.0;
 #define PBR_AO_STRENGTH 1.0         // [0.0 0.5 1.0 1.5]
 #define PBR_EMISSION 1.0            // [0.0 0.5 1.0 1.5 2.0 3.0]
 #define PBR_SUBSURFACE 1.0          // [0.0 0.5 1.0 1.5 2.0]
+#define PARALLAX                    // Real 3D depth from the pack's height maps (stones stick out, gaps sink in)
+#define PARALLAX_DEPTH 0.2          // [0.1 0.15 0.2 0.25 0.3 0.4]
+#define PARALLAX_QUALITY 32         // [16 32 64 128]
+#define PARALLAX_DISTANCE 24        // [8 16 24 32 48]
+#define PARALLAX_SHADOWS            // The raised parts cast tiny shadows into the gaps
 #define SHINY_BLOCKS                // Glossy polished stone, quartz, ice, metal and gem blocks
 #define REFLECTION_STRENGTH 1.0     // [0.5 0.75 1.0 1.5 2.0]
 #define SHINY_REFLECTIONS           // Shiny blocks mirror the buildings and trees around them
@@ -181,6 +186,7 @@ const float drynessHalfLife = 600.0;
 
 // ---------- Image quality ----------
 #define FXAA                        // Smooths jagged edges
+#define TAA                         // Temporal anti-aliasing: blends frames for a smooth, shimmer-free picture
 #define LENS_FLARE                  // Subtle flare when looking toward the sun
 #define LENS_FLARE_STRENGTH 1.0     // [0.25 0.5 1.0 1.5 2.0]
 #define UNDERWATER_SHAFTS           // Sunbeams through the water while swimming
@@ -235,6 +241,12 @@ const float drynessHalfLife = 600.0;
 #ifdef BIOME_ATMOSPHERE
 #endif
 #ifdef FXAA
+#endif
+#ifdef PARALLAX
+#endif
+#ifdef TAA
+#endif
+#ifdef PARALLAX_SHADOWS
 #endif
 #ifdef LENS_FLARE
 #endif
@@ -299,7 +311,7 @@ const float drynessHalfLife = 600.0;
 #if defined OVERWORLD && defined SUN_SHADOWS && !defined DH_PROGRAM
 #define USE_SHADOW_MAP
 #endif
-// The glow pass (composite9) runs when bloom or god rays are on in this world (and then also
+// The glow pass (composite10) runs when bloom or god rays are on in this world (and then also
 // draws the lens flare). The lens flare on its own is drawn by final instead: a pass just for
 // it costs ~0.3 ms at 1440p.
 #if defined BLOOM || (defined GODRAYS && (defined OVERWORLD || defined END))
@@ -318,7 +330,8 @@ const float drynessHalfLife = 600.0;
 #endif
 // The fog pass's work (fog, water reflections, foam, glow light...) is done in final, one
 // full-size pass less (~1.3 ms at 1440p), unless a pass in between needs the finished
-// picture: depth of field or motion blur
-#if !defined DEPTH_OF_FIELD && !defined MOTION_BLUR
+// picture: depth of field, motion blur, or temporal anti-aliasing (which has to see the
+// finished picture so water edges and reflections get smoothed too)
+#if !defined DEPTH_OF_FIELD && !defined MOTION_BLUR && !defined TAA
 #define FOG_IN_FINAL
 #endif

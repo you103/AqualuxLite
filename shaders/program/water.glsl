@@ -76,6 +76,9 @@ void main() {
     playerPos += wNormal * ((texelWorld * f * f / (1.0 - SHADOW_DISTORT) * 1.25 + 0.01) * (1.0 + SHADOW_GRAZE_OFFSET * sqrt(1.0 - nl * nl)));
     shadowPos = (shadowProjection * (shadowModelView * vec4(playerPos, 1.0))).xyz;
 #endif
+#ifdef TAA
+    taaJitter(gl_Position);
+#endif
 }
 #endif
 
