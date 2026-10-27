@@ -47,8 +47,14 @@ void main() {
     // vanish one by one (in a fixed random order), uncovering the LOD terrain drawn
     // underneath. Doing it per block here keeps "discard" out of the solid-block
     // shader, which Apple GPUs run several times faster.
-    vec3 blockCenter = (gbufferModelViewInverse * viewPos).xyz + at_midBlock.xyz / 64.0;
-    bool dhHandoff = hash13(floor(blockCenter + cameraPosition) + 0.5) < vanillaFade(blockCenter);
+    vec3 vertPlayer = (gbufferModelViewInverse * viewPos).xyz;
+    vec3 blockCenter = vertPlayer + at_midBlock.xyz / 64.0;
+    // Only for vertices that really sit on their block (some mods' quads carry a bogus
+    // at_midBlock; collapsing those onto a far-off "center" smeared them into long streaks),
+    // and only near the edge by the vertex's own distance, never right around the player
+    bool dhHandoff = dot(at_midBlock.xyz, at_midBlock.xyz) < 64.0 * 64.0 * 2.25
+                  && vanillaFade(vertPlayer) > 0.0
+                  && hash13(floor(blockCenter + cameraPosition) + 0.5) < vanillaFade(blockCenter);
 #endif
 #if defined TERRAIN && (defined WAVING_PLANTS || defined WAVING_LEAVES)
     {
