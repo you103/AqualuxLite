@@ -42,6 +42,7 @@ uniform vec3 moonPosition;
 uniform vec3 shadowLightPosition;
 uniform vec3 upPosition;
 uniform vec3 fogColor;
+uniform vec3 skyColor;   // vanilla (biome) sky colour, used for the daytime sky hue
 uniform vec4 entityColor;
 uniform mat4 gbufferModelView;
 uniform mat4 gbufferModelViewInverse;

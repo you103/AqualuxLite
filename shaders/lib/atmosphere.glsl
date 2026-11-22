@@ -101,9 +101,21 @@ vec3 getSky(vec3 dir) {
     float day    = smoothstep(-0.15, 0.15, sunH);
     float sunset = sunsetAmount(sunH);
 
-    vec3 zenith  = mix(vec3(0.004, 0.007, 0.018), vec3(0.10, 0.27, 0.75), day);
-    vec3 horizon = mix(vec3(0.012, 0.018, 0.035), vec3(0.55, 0.72, 0.95), day);
-    vec3 sky = mix(horizon, zenith, pow(max(h, 0.0), 0.45));
+    // Daytime: a soft, light blue that follows Minecraft's own sky colour, so it changes
+    // per biome (paler deserts, greener swamps...), nearly the same shade from horizon to
+    // overhead, just a little deeper up high (Solas-like; was a deep saturated blue fading
+    // to near-white)
+    float noon = sqrt(smoothstep(0.0, 0.6, sunH));
+    vec3 hue = normalize(max(skyColor, vec3(0.0001))) * vec3(1.0, 0.85 + 0.15 * noon, 0.80 + 0.20 * noon);
+    vec3 zenith  = mix(vec3(0.004, 0.007, 0.018), hue * 0.62, day);
+    vec3 horizon = mix(vec3(0.012, 0.018, 0.035), hue * 1.15, day);
+    vec3 sky = mix(horizon, zenith, pow(max(h, 0.0), 0.6));
+    // Warm haze low in the sky, golden toward the sun: strong in the morning and evening,
+    // a faint pale warmth along the horizon at midday
+    float haze = pow(clamp(1.0 - h, 0.0, 1.0), 3.0 - max(sd, 0.0) * 1.5) * (0.5 - 0.3 * noon)
+               * sqrt(clamp(1.0 + h, 0.0, 1.0)) * day;
+    vec3 hazeC = vec3(1.0, 0.42 + 0.25 * noon, 0.10 * noon) * (1.0 + max(sd, 0.0) * max(sd, 0.0)) * 0.9;
+    sky = mix(sky, hazeC, haze);
     vec3 sunsetC = vec3(1.0, 0.40, 0.13);
     if (sunset > 0.001) {
         // Compare horizontal directions so "toward the sun" works at any height
