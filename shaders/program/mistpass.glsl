@@ -25,7 +25,7 @@ varying float mistAmt;
 
 #ifdef VSH
 void main() {
-    texcoord = gl_MultiTexCoord0.xy;
+    texcoord = gl_MultiTexCoord0.xy * RS; // (Render Scale: the drawn part of the screen)
     mistAmt = mistAmount();
     gl_Position = ftransform();
 }

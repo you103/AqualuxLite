@@ -17,7 +17,7 @@ float autoExposure(float prev) {
         for (int x = 0; x < 8; x++) {
             vec2 uv = (vec2(float(x), float(y)) + 0.5) / 8.0;
             float w = 1.0 - 0.6 * length(uv - 0.5); // the middle of the screen matters most
-            sumLog += log(max(luma(texture2D(colortex0, uv).rgb), 0.0001)) * w;
+            sumLog += log(max(luma(texture2D(colortex0, uv * UV_SCALE).rgb), 0.0001)) * w;
             wsum += w;
         }
     }
@@ -42,7 +42,7 @@ float autoFocus(float prev) {
         // the centre, a ring of 8 at 2.5% and a ring of 8 at 6% of the screen height
         float ring = i == 0 ? 0.0 : (i < 9 ? 0.025 : 0.06);
         float a = float(i) * 0.785398 + (i < 9 ? 0.0 : 0.392699);
-        float d = texture2D(depthtex0, 0.5 + vec2(cos(a), sin(a)) * ring * aspect).r;
+        float d = texture2D(depthtex0, (0.5 + vec2(cos(a), sin(a)) * ring * aspect) * RS).r;
         logDist[i] = log(linearizeDepth(max(d, 0.56)));
         weight[i] = d < 0.56 ? 0.0 : (i == 0 ? 3.0 : (i < 9 ? 1.5 : 1.0));
     }

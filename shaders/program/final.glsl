@@ -1,6 +1,7 @@
 // Exposure, ACES tonemap, saturation, vignette, dither. Usually also the fog pass's work
 // (FOG_IN_FINAL: fog, water reflections, foam, glow light..., program/composite.glsl), done
 // here on the anti-aliased picture instead of in a full-size pass of its own.
+#define SCREEN_UV_PASS // (after TAA: full screen; the depth buffer is read at uv * RS)
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
 #include "/lib/common.glsl"
@@ -59,7 +60,7 @@ void main() {
             for (int i = 0; i < 5; i++) {
                 vec2 o = i == 0 ? vec2(0.0) : vec2(cos(float(i) * 1.5708), sin(float(i) * 1.5708)) * 0.006;
                 vec2 p = clamp(sunUV + o, 0.001, 0.999);
-                vis += step(1.0, texture2DLod(flareDepth, p, 0.0).r) * clamp(texture2DLod(flareSky, p, 0.0).a - 2.0, 0.0, 1.0);
+                vis += step(1.0, texture2DLod(flareDepth, (p) * RS, 0.0).r) * clamp(texture2DLod(flareSky, p, 0.0).a - 2.0, 0.0, 1.0);
             }
             flareSun = vec3(sunUV, vis / 5.0 * (1.0 - rainStrength) * smoothstep(-0.05, 0.1, sunH) * LENS_FLARE_STRENGTH * 0.05);
         }
@@ -91,11 +92,11 @@ vec3 fxaa(vec2 uv) {
 
     // Only smooth real geometry edges (where depth jumps). Minecraft's pixel-art textures
     // would otherwise get smeared, since FXAA can't tell texture detail from an edge.
-    float dC = linearizeDepth(texture2D(depthtex0, uv).r);
-    float dMax = max(max(abs(linearizeDepth(texture2D(depthtex0, uv + vec2(px.x, 0.0)).r) - dC),
-                         abs(linearizeDepth(texture2D(depthtex0, uv - vec2(px.x, 0.0)).r) - dC)),
-                     max(abs(linearizeDepth(texture2D(depthtex0, uv + vec2(0.0, px.y)).r) - dC),
-                         abs(linearizeDepth(texture2D(depthtex0, uv - vec2(0.0, px.y)).r) - dC)));
+    float dC = linearizeDepth(texture2D(depthtex0, (uv) * RS).r);
+    float dMax = max(max(abs(linearizeDepth(texture2D(depthtex0, (uv + vec2(px.x, 0.0)) * RS).r) - dC),
+                         abs(linearizeDepth(texture2D(depthtex0, (uv - vec2(px.x, 0.0)) * RS).r) - dC)),
+                     max(abs(linearizeDepth(texture2D(depthtex0, (uv + vec2(0.0, px.y)) * RS).r) - dC),
+                         abs(linearizeDepth(texture2D(depthtex0, (uv - vec2(0.0, px.y)) * RS).r) - dC)));
     if (dMax < dC * 0.03 + 0.05) return rgbM;
     vec3 rgbNW = fxaaTap(uv + vec2(-1.0, -1.0) * px).rgb;
     vec3 rgbNE = fxaaTap(uv + vec2( 1.0, -1.0) * px).rgb;
@@ -147,7 +148,7 @@ uniform vec3 previousCameraPosition;
 // path. Runs after depth of field (composites 3-6), so it smears the focus-blurred picture.
 // The hand stays sharp and isn't smeared into its surroundings either.
 vec3 motionBlur(vec3 col, vec2 uv) {
-    float d = texture2D(depthtex0, uv).r;
+    float d = texture2D(depthtex0, (uv) * RS).r;
     if (d < 0.56) return col;
     vec3 vp = screenToView(uv, d);
     vec3 prevView;
@@ -170,7 +171,7 @@ vec3 motionBlur(vec3 col, vec2 uv) {
         if (i >= taps) break;
         float t = (float(i) + dither) / float(taps) - 0.5;
         vec2 p = clamp(uv + vel * t / res, 0.5 / res, 1.0 - 0.5 / res);
-        sum += texture2D(depthtex0, p).r < 0.56 ? col : texture2D(colortex0, p, -15.0).rgb;
+        sum += texture2D(depthtex0, (p) * RS).r < 0.56 ? col : texture2D(colortex0, p, -15.0).rgb;
     }
     return mix(col, sum / float(taps + 1), amount);
 }

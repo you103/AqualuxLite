@@ -44,7 +44,7 @@ void sceneVSH() {
 
 #ifndef SCENE_LIB
 void main() {
-    texcoord = gl_MultiTexCoord0.xy;
+    texcoord = gl_MultiTexCoord0.xy * RS; // (Render Scale: the drawn part of the screen)
     sceneVSH();
     gl_Position = ftransform();
 }
@@ -55,10 +55,35 @@ void main() {
 uniform sampler2D colortex0;
 uniform sampler2D depthtex0;
 uniform sampler2D depthtex1;  // depth without water and glass
-uniform sampler2D colortex6;  // water mask from gbuffers_water
+uniform sampler2D colortex6;  // water data from gbuffers_water (layout: program/water.glsl)
+uniform sampler2D colortex7;
+
+// The water behind this pixel, from the water pass: returns how much of it shows (0 = none;
+// less where glass, rain or particles are in front of it), its sky, sun and block light, and
+// moves vpos onto the water surface (further away than the depth buffer says when there's glass
+// in front of it: the water's own effects then start at the water, not at the window)
+float waterAt(vec2 uv, inout vec3 vpos, out vec3 light, out float flatTop) {
+    vec4 wm = texture2D(colortex6, uv);
+    light = vec3(0.0); flatTop = 0.0;
+    if (wm.r < 0.01) return 0.0;
+    vec4 wd = texture2D(colortex7, uv);
+    light = vec3(min(wm.gb / wm.r, 1.0), wd.r);
+    flatTop = wd.b;
+    float d = length(vpos), wDist = wd.g * 2048.0;
+    if (wDist > d + 0.1) vpos *= wDist / d;
+    return wm.r;
+}
+
+uniform sampler2D colortex3;  // water tint from gbuffers_water (the water debug view: a scene copy)
+vec3 waterTintAt(vec2 uv) {
+#ifdef WATER_DEBUG
+    return WATER_DEFAULT_TINT;
+#else
+    return texture2D(colortex3, uv).rgb;
+#endif
+}
 
 #ifdef WATER_SCREEN_EFFECTS
-uniform sampler2D colortex7;  // water tint + texture brightness from gbuffers_water
   #if defined OVERWORLD && defined VOLUMETRIC_CLOUDS
 #include "/lib/clouds.glsl"
   #endif
@@ -70,13 +95,11 @@ uniform sampler2D colortex7;  // water tint + texture brightness from gbuffers_w
 // passes read the scene copy reliably on this setup, while the water pass gets garbage.
 // Replaces the blended water with: bent view of what's underneath (absorbed by the real
 // water depth), sky + terrain reflections, and sun glints.
-vec3 screenSpaceWater(vec3 col, vec2 uv, float depth, vec3 vpos) {
-    vec4 wm = texture2D(colortex6, uv);
-    vec4 wd = texture2D(colortex7, uv);
-    // Rain, particles and outlines drawn over the water lower wm.r, so they keep showing
-    float amt = smoothstep(0.6, 0.95, wm.r) * step(0.005, wd.a);
-    if (amt <= 0.0) return col;
-    vec3 tint  = wd.rgb;
+// amt: how much of the water shows (glass, rain, particles and outlines in front of it keep
+// showing); wl: its sky, sun and block light (waterAt)
+vec3 screenSpaceWater(vec3 col, vec2 uv, vec3 vpos, float amt, vec3 wl) {
+    float depth = viewToScreen(vpos).z;
+    vec3 tint  = waterTintAt(uv);
     float dist = length(vpos);
     vec3 V     = vpos / dist;
     vec3 flatN = gbufferModelView[1].xyz;
@@ -88,7 +111,7 @@ vec3 screenSpaceWater(vec3 col, vec2 uv, float depth, vec3 vpos) {
     float str  = 0.35 * WATER_WAVE_STRENGTH / (1.0 + dist * 0.025);
     vec3 nW = normalize(vec3(-waves.y * str, 1.0, -waves.z * str));
   #ifdef RAIN_RIPPLES
-    float rainHere = rainStrength * (1.0 - inSnowy) * smoothstep(0.8, 0.95, wm.g);
+    float rainHere = rainStrength * (1.0 - inSnowy) * smoothstep(0.8, 0.95, wl.x);
     if (rainHere > 0.01) { vec2 rp = rainRipple(worldPos.xz, frameTimeCounter) * 0.35 * rainHere; nW = normalize(nW + vec3(rp.x, 0.0, rp.y)); }
   #endif
     vec3 wake = vec3(0.0); // Splash Ripples: ripples around you, a boat's wake
@@ -99,19 +122,19 @@ vec3 screenSpaceWater(vec3 col, vec2 uv, float depth, vec3 vpos) {
     vec3 N = normalize(mat3(gbufferModelView) * nW);
     vec2 perturb = (N - flatN).xy;
 
-    vec3 scatter = waterScatter(tint, lightCol, ambientCol, wm.g);
+    vec3 scatter = waterScatterL(tint, lightCol, ambientCol, wl.x, wl.z);
     vec3 L = normalize(shadowLightPosition);
     float NdotV = clamp(dot(N, -V), 0.0, 1.0);
     float fres  = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
     float spec  = ggx(max(dot(N, normalize(L - V)), 0.0), 0.12) * 0.005 * step(0.0, dot(flatN, L));
-    vec3 glint  = lightCol * wm.b * min(spec, 50.0);
+    vec3 glint  = lightCol * wl.y * min(spec, 50.0);
 
     // Reflection: sky (+ cloud layer), then nearby terrain. Strong waves can tilt it down into
     // the water (it would then "reflect" the lake bed): mirror it back above the surface.
     vec3 R = reflect(V, N);
     float below = dot(R, flatN);
     if (below < 0.0) R -= 2.0 * below * flatN;
-    float skyVis = smoothstep(0.3, 0.95, wm.g);
+    float skyVis = smoothstep(0.3, 0.95, wl.x);
     vec3 skyR = getSky(R);
   #if defined OVERWORLD && defined VOLUMETRIC_CLOUDS
     if (fres > 0.06) skyR = flatCloudsOnSky(mat3(gbufferModelViewInverse) * R, skyR, lightCol, ambientCol);
@@ -127,7 +150,7 @@ vec3 screenSpaceWater(vec3 col, vec2 uv, float depth, vec3 vpos) {
     // Refraction: the scene behind, bent by the waves and tinted by the real water depth
     float opaqueDepth = texture2D(depthtex1, uv).r;
     float thick0 = opaqueDepth >= 1.0 ? 256.0 : distance(screenToView(uv, opaqueDepth), vpos);
-    vec2 refrUV = clamp(uv + perturb * 0.05 * WATER_REFRACTION * clamp(thick0 * 0.3, 0.0, 1.0), 0.001, 0.999);
+    vec2 refrUV = clamp(uv + perturb * 0.05 * WATER_REFRACTION * clamp(thick0 * 0.3, 0.0, 1.0), 0.001, UV_SCALE - 0.001);
     float refrDepth = texture2D(depthtex1, refrUV).r;
     if (refrDepth < depth) { refrUV = uv; refrDepth = opaqueDepth; } // don't pull in things above the water
     float thick = refrDepth >= 1.0 ? 256.0 : distance(screenToView(refrUV, refrDepth), vpos);
@@ -139,8 +162,8 @@ vec3 screenSpaceWater(vec3 col, vec2 uv, float depth, vec3 vpos) {
     vec3 water = mix(refr, refl, fres) + glint;
     if (wake.z > 0.0) {
         // Foam churned up by a boat: a rough white surface, lit like the shoreline foam
-        vec3 foamLight = ambientCol * ambientReach(wm.g) + lightCol * max(dot(flatN, L), 0.0) * wm.b
-                       + vec3(1.0, 0.62, 0.32) * BLOCK_LIGHT_BRIGHTNESS * (pow(wm.a, 4.0) * 1.8 + wm.a * 0.08) + vec3(0.006 * MIN_LIGHT);
+        vec3 foamLight = ambientCol * ambientReach(wl.x) + lightCol * max(dot(flatN, L), 0.0) * wl.y
+                       + vec3(1.0, 0.62, 0.32) * BLOCK_LIGHT_BRIGHTNESS * (pow(wl.z, 4.0) * 1.8 + wl.z * 0.08) + vec3(0.006 * MIN_LIGHT);
         water = mix(water, vec3(0.8) * foamLight, wake.z * 0.7);
     }
     return mix(col, water, amt);
@@ -152,27 +175,27 @@ vec3 screenSpaceWater(vec3 col, vec2 uv, float depth, vec3 vpos) {
 // WATER_BLEND_DEPTH deep; here, where the real depth can be read, the rest of the water
 // between the surface and the bottom hides the bottom and adds the water's own deep blue
 // (not over the reflection on the surface).
-vec3 waterDepthTint(vec3 col, vec2 uv, vec3 vpos) {
-    float amt = smoothstep(0.6, 0.95, texture2D(colortex6, uv).r); // (rain and particles drawn over it lower this)
-    if (amt <= 0.0) return col;
+// amt, wl: as for screenSpaceWater
+vec3 waterDepthTint(vec3 col, vec2 uv, vec3 vpos, float amt, vec3 wl) {
     float d1 = texture2D(depthtex1, uv).r;
     float thick = d1 >= 1.0 ? 64.0 : min(distance(screenToView(uv, d1), vpos), 64.0);
     float extra = thick - WATER_BLEND_DEPTH;
     if (extra <= 0.0) return col;
-    vec4 wm = texture2D(colortex6, uv);
     float NdotV = abs(dot(normalize(vpos), gbufferModelView[1].xyz));
     float fres = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
-    vec3 k = (1.0 - exp(-waterExtinction(WATER_DEFAULT_TINT) * extra)) * ((1.0 - fres) * amt);
-    return col * (1.0 - k) + waterScatter(WATER_DEFAULT_TINT, lightCol, ambientCol, wm.g) * k;
+    // (in the biome's own water colour: swamps stay murky green all the way down)
+    vec3 tint = waterTintAt(uv);
+    vec3 k = (1.0 - exp(-waterExtinction(tint) * extra)) * ((1.0 - fres) * amt);
+    return col * (1.0 - k) + waterScatterL(tint, lightCol, ambientCol, wl.x, wl.z) * k;
 }
 #endif
 
 // White foam where water is shallow: along beaches and around blocks, boats and
 // waterfalls. Thickness = distance from the water surface to whatever is below it.
-vec3 shoreFoam(vec3 col, vec2 uv, vec3 vpos) {
-    vec4 wm = texture2D(colortex6, uv);
+// amt, wl: as for screenSpaceWater
+vec3 shoreFoam(vec3 col, vec2 uv, vec3 vpos, float amt, vec3 wl) {
     float dist = length(vpos);
-    if (wm.r < 0.5 || dist > 64.0) return col;
+    if (dist > 64.0) return col;
     float d1 = texture2D(depthtex1, uv).r;
     vec3 upV = gbufferModelView[1].xyz;
     vec3 V = vpos / dist;
@@ -183,20 +206,22 @@ vec3 shoreFoam(vec3 col, vec2 uv, vec3 vpos) {
     vec2 wp = (mat3(gbufferModelViewInverse) * vpos).xz + cameraPosition.xz;
     float t = frameTimeCounter * WATER_WAVE_SPEED;
     float n = vnoise(wp * 1.7 + vec2(t * 0.35, -t * 0.2)) * 0.6 + vnoise(wp * 4.3 - vec2(t * 0.3, t * 0.45)) * 0.4;
-    // A soft, broken band hugging the shore, plus thin ripples that wash in and fade
-    float edge = 1.0 - smoothstep(0.0, 0.35 + 0.45 * n, shallow);
-    float lap  = smoothstep(0.55, 1.0, sin(shallow * 8.0 - t * 1.8 + n * 4.0))
-               * (1.0 - smoothstep(0.2, 1.1, shallow)) * smoothstep(0.35, 0.7, n);
-    float foam = clamp(edge * edge * smoothstep(0.1, 0.55, n + edge * 0.35) + lap * 0.5, 0.0, 1.0)
+    // Patches of foam along the shore, plus thin ripples that wash in and fade. (It used to be a
+    // solid band along every block edge, which read as a bright white outline: now the band is
+    // narrower and the noise breaks it into patches with gaps between.)
+    float edge = 1.0 - smoothstep(0.0, 0.2 + 0.35 * n, shallow);
+    float lap  = smoothstep(0.6, 1.0, sin(shallow * 8.0 - t * 1.8 + n * 4.0))
+               * (1.0 - smoothstep(0.2, 1.0, shallow)) * smoothstep(0.4, 0.75, n);
+    float foam = clamp(edge * smoothstep(0.42, 0.78, n + edge * 0.1) + lap * 0.35, 0.0, 1.0)
                * WATER_FOAM * (1.0 - smoothstep(32.0, 64.0, dist));
 
     // Lit like a rough white surface: sky light, sun (shadowed, from the water pass), torches
-    float sky = wm.g, blk = wm.a;
+    float sky = wl.x, blk = wl.z;
     vec3 light = ambientCol * ambientReach(sky)
-               + lightCol * max(dot(upV, normalize(shadowLightPosition)), 0.0) * wm.b
+               + lightCol * max(dot(upV, normalize(shadowLightPosition)), 0.0) * wl.y
                + vec3(1.0, 0.62, 0.32) * BLOCK_LIGHT_BRIGHTNESS * (pow(blk, 4.0) * 1.8 + blk * 0.08)
                + vec3(0.006 * MIN_LIGHT);
-    return mix(col, vec3(0.8) * light, clamp(foam * 0.75, 0.0, 1.0));
+    return mix(col, vec3(0.65) * light, clamp(foam * 0.55, 0.0, 0.8) * amt);
 }
 
 #if defined NETHER && defined NETHER_ATMOSPHERE
@@ -229,7 +254,7 @@ uniform sampler2D colortex12; // the mist near you with its sunbeams, 1/4 size (
 // stretched or shrunk to this pixel's own distance (as if the mist were even along the ray).
 vec4 nearMist(vec2 uv, float range) {
     vec2 small = quarterSize();
-    vec4 m = texture2D(colortex12, clamp(uv * small, vec2(0.5), small - 0.5) / small);
+    vec4 m = texture2D(colortex12, clamp(uv * small, vec2(0.5), small * UV_SCALE - 0.5) / small);
     if (abs(m.a - range) > range * 0.05) {
         vec2 p = uv * small - 0.5;
         vec2 i = floor(p), f = p - i;
@@ -237,7 +262,7 @@ vec4 nearMist(vec2 uv, float range) {
         float wsum = 0.0;
         for (int k = 0; k < 4; k++) {
             vec2 o = vec2(float(k - (k / 2) * 2), float(k / 2));
-            vec4 s = texture2D(colortex12, (clamp(i + o, vec2(0.0), small - 1.0) + 0.5) / small);
+            vec4 s = texture2D(colortex12, (clamp(i + o, vec2(0.0), small * UV_SCALE - 1.0) + 0.5) / small);
             vec2 b = mix(vec2(1.0) - f, f, o);
             float w = b.x * b.y / (0.02 + abs(s.a - range) / max(range, 1.0));
             sum  += s * w;
@@ -284,13 +309,13 @@ uniform sampler2D colortex11; // light from glowing blocks nearby, 1/16 size (pr
 vec3 glowLightAt(vec2 uv, float dist) {
     vec2 small = sixteenthSize();
     vec2 p0 = uv * small;
-    vec4 m = texture2D(colortex11, clamp(p0, vec2(0.5), small - 0.5) / small);
+    vec4 m = texture2D(colortex11, clamp(p0, vec2(0.5), small * UV_SCALE - 0.5) / small);
     if (maxOf(m.rgb) < 1e-4) return vec3(0.0); // (nothing glowing nearby: most places)
     if (abs(m.a - dist) <= dist * 0.1 + 0.3) {
-        m = (m + texture2D(colortex11, clamp(p0 + vec2( 0.7,  0.35), vec2(0.5), small - 0.5) / small)
-               + texture2D(colortex11, clamp(p0 + vec2(-0.35, 0.7), vec2(0.5), small - 0.5) / small)
-               + texture2D(colortex11, clamp(p0 + vec2(-0.7, -0.35), vec2(0.5), small - 0.5) / small)
-               + texture2D(colortex11, clamp(p0 + vec2( 0.35, -0.7), vec2(0.5), small - 0.5) / small)) * 0.2;
+        m = (m + texture2D(colortex11, clamp(p0 + vec2( 0.7,  0.35), vec2(0.5), small * UV_SCALE - 0.5) / small)
+               + texture2D(colortex11, clamp(p0 + vec2(-0.35, 0.7), vec2(0.5), small * UV_SCALE - 0.5) / small)
+               + texture2D(colortex11, clamp(p0 + vec2(-0.7, -0.35), vec2(0.5), small * UV_SCALE - 0.5) / small)
+               + texture2D(colortex11, clamp(p0 + vec2( 0.35, -0.7), vec2(0.5), small * UV_SCALE - 0.5) / small)) * 0.2;
     } else {
         vec2 p = uv * small - 0.5;
         vec2 i = floor(p), f = p - i;
@@ -298,7 +323,7 @@ vec3 glowLightAt(vec2 uv, float dist) {
         float wsum = 0.0;
         for (int k = 0; k < 4; k++) {
             vec2 o = vec2(float(k - (k / 2) * 2), float(k / 2));
-            vec4 s = texture2D(colortex11, (clamp(i + o, vec2(0.0), small - 1.0) + 0.5) / small);
+            vec4 s = texture2D(colortex11, (clamp(i + o, vec2(0.0), small * UV_SCALE - 1.0) + 0.5) / small);
             vec2 b = mix(vec2(1.0) - f, f, o);
             float w = b.x * b.y / (0.02 + abs(s.a - dist) / max(dist, 1.0));
             sum  += s.rgb * w;
@@ -422,7 +447,7 @@ vec4 sceneEffects(vec2 texcoord, vec3 colIn, bool useColIn) {
     if (isEyeInWater == 1) {
         float t = frameTimeCounter;
         uv += vec2(sin(uv.y * 24.0 + t * 2.0), cos(uv.x * 19.0 + t * 1.7)) * 0.0016;
-        uv = clamp(uv, 0.001, 0.999);
+        uv = clamp(uv, 0.001, UV_SCALE - 0.001);
         distorted = true;
     }
 #endif
@@ -433,7 +458,7 @@ vec4 sceneEffects(vec2 texcoord, vec3 colIn, bool useColIn) {
         float k = smoothstep(4.0, 40.0, viewZ) * HEAT_HAZE_STRENGTH;
         vec2 q = vec2(uv.x * viewWidth / viewHeight, uv.y) * 24.0 - vec2(0.0, frameTimeCounter * 1.2);
         if (k > 0.0) {
-            uv = clamp(uv + (vec2(vnoise(q), vnoise(q + 17.3)) - 0.5) * 0.005 * k, 0.001, 0.999);
+            uv = clamp(uv + (vec2(vnoise(q), vnoise(q + 17.3)) - 0.5) * 0.005 * k, 0.001, UV_SCALE - 0.001);
             distorted = true;
         }
     }
@@ -451,12 +476,18 @@ vec4 sceneEffects(vec2 texcoord, vec3 colIn, bool useColIn) {
     if (!isSky && dist < 64.0 && scene.a < 1.4 && texture2D(colortex6, uv).r < 0.5)
         col += glowLightAt(uv, dist) * (scene.a > 0.999 ? 0.35 : clamp((scene.a - 0.6) / 0.4, 0.0, 1.0));
 #endif
+    if (isEyeInWater == 0 && depth < 1.0) {
+        vec3 wpos = vpos, wl; float flatTop;
+        float wAmt = waterAt(uv, wpos, wl, flatTop);
+        if (wAmt > 0.0) {
 #ifdef WATER_SCREEN_EFFECTS
-    if (isEyeInWater == 0 && depth < 1.0) col = screenSpaceWater(col, uv, depth, vpos);
+            if (flatTop > 0.5) col = screenSpaceWater(col, uv, wpos, wAmt, wl);
 #else
-    if (isEyeInWater == 0 && depth < 1.0) col = waterDepthTint(col, uv, vpos);
+            col = waterDepthTint(col, uv, wpos, wAmt, wl);
 #endif
-    if (WATER_FOAM > 0.0 && isEyeInWater == 0 && depth < 1.0) col = shoreFoam(col, uv, vpos);
+            if (WATER_FOAM > 0.0) col = shoreFoam(col, uv, wpos, wAmt, wl);
+        }
+    }
 #if defined FIREFLIES && defined OVERWORLD
     if (isEyeInWater == 0) col += fireflies(mat3(gbufferModelViewInverse) * normalize(vpos), isSky ? 1e6 : dist);
 #endif

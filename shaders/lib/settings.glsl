@@ -60,6 +60,7 @@ const float ambientOcclusionLevel    = 1.0;   // [0.0 0.25 0.5 0.75 1.0]
 #define NIGHT_BRIGHTNESS 1.0        // [0.5 0.75 1.0 1.5 2.0 3.0]
 #define BORDER_FOG                  // Fade out the edge of the render distance
 #define VALLEY_MIST                 // Low mist in valleys, thickest in the morning
+#define MOD_FOG_PARTICLES 0.6       // [0.0 0.2 0.4 0.6 0.8 1.0]
 #define MIST_DENSITY 1.0            // [0.25 0.5 0.75 1.0 1.5 2.0 3.0]
 #define MIST_HEIGHT 10.0            // [5.0 7.5 10.0 15.0 20.0 30.0]
 #define MIDDAY_MIST 0.15            // [0.0 0.15 0.3 0.5 0.75 1.0]
@@ -83,12 +84,17 @@ const float ambientOcclusionLevel    = 1.0;   // [0.0 0.25 0.5 0.75 1.0]
 
 // ---------- Volumetric clouds ----------
 #define VOLUMETRIC_CLOUDS
-#define CLOUD_STYLE 0         // [0 1 2]
-#define CLOUD_LAYERS 2        // [1 2]
+#define CLOUD_STYLE 1         // [0 1 2 3]
+#define CLOUD_LAYERS 3        // [1 2 3 4 5]
 #define CLOUD_LAYER2_HEIGHT 128.0   // [64.0 96.0 128.0 160.0 192.0 256.0]
 #define HIGH_CIRRUS           // Thin wispy streaks very high in the sky
 #define BLOCKY_CLOUD_SIZE 12.0       // [6.0 8.0 12.0 16.0 24.0]
-#define BLOCKY_CLOUD_THICKNESS 6.0   // [4.0 6.0 8.0 12.0 16.0]
+#define BLOCKY_CLOUD_THICKNESS 10.0  // [4.0 6.0 8.0 10.0 12.0 16.0]
+#define BLOCKY_SIZE_FALLOFF 0.08     // [0.0 0.04 0.08 0.12 0.16]
+#define BLOCKY_CLOUD_RIM 1.0         // [0.0 0.5 1.0 1.5 2.0]
+#define CLOUD_SUNSET_GLOW 1.0        // [0.0 0.5 1.0 1.5 2.0]
+#define CLOUD_LAYER_HAZE 1.0         // [0.0 0.5 1.0 1.5 2.0]
+#define BLOCKY_CLOUD_WISPS 1.0       // [0.0 0.5 1.0 1.5 2.0]
 #define CLOUD_STEPS 12        // [6 8 12 16 24]
 #define CLOUD_HEIGHT 192.0    // [128.0 160.0 192.0 224.0 256.0 320.0]
 #define CLOUD_COVERAGE 0.42   // [0.3 0.36 0.42 0.48 0.55 0.65]
@@ -126,6 +132,8 @@ const float drynessHalfLife = 600.0;
 // ---------- Sky & atmosphere extras ----------
 #define NIGHT_SKY                   // Procedural stars, Milky Way, moon glow
 #define STAR_AMOUNT 1.0             // [0.5 0.75 1.0 1.5 2.0]
+#define NIGHT_PLANETS               // A few small planets among the stars at night
+#define PLANET_SIZE 1.0             // [0.5 0.75 1.0 1.5 2.0]
 #define SHOOTING_STARS              // An occasional shooting star on clear nights
 #define BIOME_ATMOSPHERE            // Desert haze, swamp mist, crisp air in snowy biomes
 #define GLOWING_ORES                // Gem and metal spots in ores glow softly
@@ -143,6 +151,7 @@ const float drynessHalfLife = 600.0;
 #define SNOW_SPARKLE 1.0            // [0.0 0.5 1.0 1.5 2.0]
 #define EXTRA_GLOWING_BLOCKS        // Amethyst, sculk, candles, lit furnaces, redstone... glow
 #define EMISSIVE_STRENGTH 1.0       // [0.5 0.75 1.0 1.25 1.5 2.0]
+#define GLINT_STRENGTH 1.0          // [0.0 0.25 0.5 0.75 1.0 1.5 2.0] How strong the enchantment shimmer on items and armor is
 //#define DEPTH_OF_FIELD             // Camera focus blur
 #define DOF_STRENGTH 1.0            // [0.5 1.0 1.5 2.0 3.0]
 #define DOF_FOCUS_SPEED 1.0         // [0.5 1.0 2.0 4.0]
@@ -187,6 +196,7 @@ const float drynessHalfLife = 600.0;
 // ---------- Image quality ----------
 #define FXAA                        // Smooths jagged edges
 #define TAA                         // Temporal anti-aliasing: blends frames for a smooth, shimmer-free picture
+#define RENDER_SCALE 100            // [50 60 67 75 85 100] % of the screen's resolution the overworld is drawn at (TAA scales it up)
 #define LENS_FLARE                  // Subtle flare when looking toward the sun
 #define LENS_FLARE_STRENGTH 1.0     // [0.25 0.5 1.0 1.5 2.0]
 #define UNDERWATER_SHAFTS           // Sunbeams through the water while swimming
@@ -271,6 +281,8 @@ const float drynessHalfLife = 600.0;
 #ifdef DEPTH_OF_FIELD
 #endif
 #ifdef END_PLANET
+#endif
+#ifdef NIGHT_PLANETS
 #endif
 #ifdef MOTION_BLUR
 #endif

@@ -223,6 +223,60 @@ vec3 starField(vec3 c, float density) {
 #endif
 
 #if defined OVERWORLD && defined NIGHT_SKY
+  #ifdef NIGHT_PLANETS
+// A small planet in the night sky (much smaller than the End's): a lit ball seen from far away.
+// w and P (where it is) in the stars' frame, rs: its radius in radians, L: where its light comes
+// from, a/b: its two colours, bandsF: 0 = blotchy rocky surface, 1 = cloud bands along its
+// equator Q, rings: 1 = rings around it in the plane of its equator.
+// Returns colour (weighted by how much it covers) and coverage.
+vec4 skyPlanet(vec3 w, vec3 P, float rs, vec3 L, vec3 a, vec3 b, float bandsF, vec3 Q, float rings) {
+    vec3 col = vec3(0.0);
+    float cover = 0.0;
+    float d = dot(w, P);
+    vec3 off = w - P * d;          // sideways from its centre (radians, near it)
+    float x = length(off) / rs;    // in planet radii
+    float tP = 1e9;
+    if (d > 0.0 && x < 1.0 + 0.003 / rs) {
+        vec3 n = normalize(off / rs - P * sqrt(max(1.0 - x * x, 0.0)));
+        float lit = max(dot(n, L), 0.0);
+        float pat;
+        if (bandsF > 0.5) {
+            float lat = dot(n, Q);
+            pat = vnoise(vec2(lat * 8.0, 0.5)) * 0.6 + vnoise(vec2(lat * 23.0, dot(n, cross(Q, P)) * 5.0)) * 0.4;
+        } else pat = vnoise3(n * 3.5) * 0.65 + vnoise3(n * 9.0 + 3.1) * 0.35;
+        col = mix(a, b, smoothstep(0.25, 0.75, pat)) * (lit * 0.9 + 0.03);
+        col += mix(a, b, 0.5) * pow(x, 4.0) * (0.1 + 0.5 * lit) * 0.6; // thin glow at its edge
+        cover = clamp((1.0 - x) * rs / 0.0012 + 0.5, 0.0, 1.0);       // edge about a pixel soft
+        col *= cover;
+        tP = 1.0 - rs * sqrt(max(1.0 - x * x, 0.0));
+    }
+    if (rings > 0.5) {
+        float denom = dot(w, Q);
+        float tR = abs(denom) > 0.0001 ? dot(P, Q) / denom : -1.0;
+        if (tR > 0.0) {
+            float r = length(w * tR - P) / rs;
+            if (r > 1.35 && r < 2.4) {
+                float band = 0.5 + 0.5 * sin(r * 30.0) * sin(r * 8.0 + 1.3);
+                float gap = smoothstep(1.8, 1.84, r) * (1.0 - smoothstep(1.9, 1.94, r));
+                float ra = band * (1.0 - gap * 0.9) * smoothstep(1.35, 1.5, r) * (1.0 - smoothstep(2.2, 2.4, r)) * 0.75;
+                vec3 ringCol = mix(a, vec3(0.9, 0.85, 0.75), 0.6) * 0.75;
+                if (tR < tP) { col = mix(col, ringCol, ra); cover += ra * (1.0 - cover); }      // in front of it
+                else         { col += ringCol * ra * (1.0 - cover); cover += ra * (1.0 - cover); } // behind it
+            }
+        }
+    }
+    return vec4(col, cover);
+}
+
+// Where planet i is tonight, in the stars' frame (x = toward the sun). Planets stay near the
+// sun's path and opposite the sun, so they're up at night, and wander a little from one night
+// to the next (like real planets drifting against the stars).
+vec3 planetPos(float lon0, float rate, float lat, float i) {
+    float lon = 3.14159 + lon0 + 0.35 * sin((float(worldDay) + float(worldTime) / 24000.0) * rate + i * 2.1);
+    return normalize(vec3(cos(lon), sin(lon), lat));
+}
+  #endif
+
 // Night sky: stars, Milky Way and shooting stars, in a frame that turns with the
 // sun/moon so the stars wheel across the sky over the night like vanilla's.
 vec3 nightSky(vec3 viewDir) {
@@ -250,7 +304,25 @@ vec3 nightSky(vec3 viewDir) {
         milky = vec3(0.55, 0.6, 1.0) * band * (0.25 + 0.75 * clouds * clouds) * 0.11;
     }
 
-    vec3 col = (stars * 0.6 + milky) * smoothstep(-0.05, 0.25, dot(viewDir, normalize(upPosition)));
+    vec3 col = stars * 0.6 + milky;
+  #ifdef NIGHT_PLANETS
+    // Three planets, lit from the sun's side, so nearly full: a ringed gas giant, a small rusty
+    // red one and a pale teal ice world. They hide the stars behind them.
+    {
+        vec3 sunC = vec3(1.0, 0.0, 0.0);
+        vec3 P1 = planetPos(-0.55, 0.11, 0.06, 1.0), P2 = planetPos(0.45, 0.23, -0.04, 2.0), P3 = planetPos(0.05, 0.07, 0.12, 3.0);
+        vec4 p = skyPlanet(c, P1, 0.022 * PLANET_SIZE, normalize(sunC - P1 * 1.6), vec3(0.62, 0.45, 0.30), vec3(0.95, 0.85, 0.62),
+                           1.0, normalize(vec3(0.15, 0.35, 0.92)), 1.0);
+        col = col * (1.0 - p.a) + p.rgb * 0.55;
+        p = skyPlanet(c, P2, 0.008 * PLANET_SIZE, normalize(sunC - P2 * 1.6), vec3(0.45, 0.13, 0.06), vec3(0.85, 0.38, 0.18),
+                      0.0, vec3(0.0, 0.0, 1.0), 0.0);
+        col = col * (1.0 - p.a) + p.rgb * 0.55;
+        p = skyPlanet(c, P3, 0.011 * PLANET_SIZE, normalize(sunC - P3 * 1.6), vec3(0.35, 0.62, 0.70), vec3(0.75, 0.92, 0.95),
+                      1.0, normalize(vec3(-0.2, 0.1, 0.97)), 0.0);
+        col = col * (1.0 - p.a) + p.rgb * 0.55;
+    }
+  #endif
+    col *= smoothstep(-0.05, 0.25, dot(viewDir, normalize(upPosition)));
 
 #ifdef SHOOTING_STARS
     // One meteor at a random moment in each 15 s window, lasting ~0.8 s

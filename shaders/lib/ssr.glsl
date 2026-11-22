@@ -21,8 +21,8 @@ vec4 traceSSR(vec3 viewPos, vec3 dir, float dither) {
 
     // Clip the screen-space segment to the screen
     float t = 1.0;
-    if (d.x > 0.0) t = min(t, (1.0 - s.x) / d.x); else if (d.x < 0.0) t = min(t, -s.x / d.x);
-    if (d.y > 0.0) t = min(t, (1.0 - s.y) / d.y); else if (d.y < 0.0) t = min(t, -s.y / d.y);
+    if (d.x > 0.0) t = min(t, (UV_SCALE - s.x) / d.x); else if (d.x < 0.0) t = min(t, -s.x / d.x);
+    if (d.y > 0.0) t = min(t, (UV_SCALE - s.y) / d.y); else if (d.y < 0.0) t = min(t, -s.y / d.y);
     d *= max(t, 0.0);
 
     vec3 prev = s;
@@ -45,7 +45,7 @@ vec4 traceSSR(vec3 viewPos, vec3 dir, float dither) {
             // edge of something nearer (that the ray just passes behind) the depth jumps.
             float za = linearizeDepth(texture2D(SSR_DEPTH, a.xy).r), zb = linearizeDepth(texture2D(SSR_DEPTH, b.xy).r);
             if (abs(za - zb) < max(0.75, zb * 0.1)) {
-                vec2 edge = smoothstep(vec2(0.0), vec2(0.08), b.xy) * smoothstep(vec2(0.0), vec2(0.08), 1.0 - b.xy);
+                vec2 edge = smoothstep(vec2(0.0), vec2(0.08 * UV_SCALE), b.xy) * smoothstep(vec2(0.0), vec2(0.08 * UV_SCALE), UV_SCALE - b.xy);
                 return vec4(texture2D(SSR_COLOR, b.xy).rgb, edge.x * edge.y);
             }
         }

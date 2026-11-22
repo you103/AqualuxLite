@@ -13,14 +13,48 @@ vec3 waterTint(vec3 biomeColor) {
     return mix(c, vec3(0.15, 0.75, 1.0), 0.35);
 }
 
-// Per-meter extinction: red dies first, blue travels furthest
+// The biome's water, read from its tint: how murky it is (green swamp and mangrove water: 1)
+// and how clear and tropical (teal warm-ocean water: 1). Ordinary blue water is 0 for both.
+float waterMurk(vec3 tint) { return smoothstep(-0.05, 0.12, tint.g - tint.b); }
+float waterTeal(vec3 tint) { return smoothstep(0.5, 0.75, tint.g) * (1.0 - waterMurk(tint)); }
+
+// Per-meter extinction: red dies first, blue travels furthest. Murky water is about 3x
+// thicker, warm oceans about a third clearer.
 vec3 waterExtinction(vec3 tint) {
-    return ((1.0 - tint) * 0.28 + 0.03) / WATER_CLARITY;
+    float k = (1.0 + 2.2 * waterMurk(tint)) * (1.0 - 0.35 * waterTeal(tint));
+    return ((1.0 - tint) * 0.28 + 0.03) * k / WATER_CLARITY;
 }
 
-// Color water "glows" with at full depth (in-scattered sky + sun)
+// Color water "glows" with at full depth (in-scattered sky + sun). Murky water glows a
+// brighter, muddy green from all the silt in it.
 vec3 waterScatter(vec3 tint, vec3 lightCol, vec3 ambientCol, float skyLM) {
-    return tint * (ambientCol * 0.30 + lightCol * 0.035) * (skyLM * skyLM * 0.9 + 0.1);
+    float murk = waterMurk(tint);
+    vec3 body = mix(tint, vec3(0.42, 0.55, 0.22), 0.55 * murk) * (1.0 + 0.6 * murk);
+    return body * (ambientCol * 0.30 + lightCol * 0.035) * (skyLM * skyLM * 0.9 + 0.1);
+}
+
+// Torch and fire light at water lit by block light blockLM (the same strength as on blocks),
+// plus the faint light every cave has (Minimum Light) and night vision
+vec3 waterBlockLight(float blockLM) {
+    float blockF = pow(blockLM, 4.0) * 1.8 + blockLM * 0.08;
+    return vec3(1.0, 0.62, 0.32) * BLOCK_LIGHT_BRIGHTNESS * blockF + vec3(0.006 * MIN_LIGHT + nightVision * 0.4);
+}
+
+// waterScatter, plus the torch and fire light the water is lit by: without it, water anywhere
+// the sky can't reach (caves, indoors) glowed with nothing and turned black
+vec3 waterScatterL(vec3 tint, vec3 lightCol, vec3 ambientCol, float skyLM, float blockLM) {
+    return waterScatter(tint, lightCol, ambientCol, skyLM) + mix(tint, vec3(1.0), 0.45) * waterBlockLight(blockLM) * 0.22;
+}
+
+// Water falling down the side of a block (waterfalls, water pouring off edges): streaks that
+// rush downward. Returns xy = tilt along the face (sideways, up), z = white streaks (0..1).
+// side: the face's horizontal direction across it.
+vec3 fallingWater(vec3 worldPos, vec3 side, float t) {
+    float across = dot(worldPos, side);
+    vec2 q = vec2(across * 3.0, worldPos.y * 0.9 + t * 3.5);
+    float n1 = vnoise(q), n2 = vnoise(q * vec2(1.7, 1.3) + 9.1);
+    float streak = vnoise(vec2(across * 5.0, worldPos.y * 0.6 + t * 4.2) + 3.7);
+    return vec3((n1 - 0.5) * 0.6, (n2 - 0.5) * 0.4, smoothstep(0.55, 0.85, streak) * 0.55);
 }
 
 // Sum of sharp-crested directional waves with domain drag.

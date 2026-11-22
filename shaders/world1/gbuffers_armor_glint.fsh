@@ -2,4 +2,5 @@
 #define FSH
 #define END
 #define EMISSIVE
+#define GLINT
 #include "/program/textured.glsl"

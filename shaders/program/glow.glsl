@@ -4,6 +4,7 @@
 // buffer), rgb = light to add to the picture (before exposure).
 // Reads composite8's 1/4 copy (colortex1: rgb = picture, a = smoothed open-sky mask) and
 // composite9's 1/16 copy (colortex10), from before this pass writes colortex1.
+#define SCREEN_UV_PASS // (after TAA: full screen; the depth buffer is read at uv * RS)
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
 #include "/lib/common.glsl"
@@ -71,12 +72,33 @@ vec3 godRays(vec2 uv) {
     if (falloff < 0.01) return vec3(0.0);
     vec2 small = quarterSize();
     vec2 lo = 0.5 / small, hi = 1.0 - lo; // stay inside the small copy
+    // Each pixel starts its steps at a different point (dither). With every pixel stepping
+    // alike, a small patch of sky (a far cave mouth, gaps in leaves or between clouds) was
+    // caught by the same step all along its line to the sun, and by no step in between:
+    // instead of a ray it left a row of dots, one per step.
+    float dither = ign(gl_FragCoord.xy);
     float sum = 0.0;
+  #ifdef BLOOM
+    // Far from the sun the steps are far apart: there they read the 1/16 copy of the mask
+    // (composite9: each of its pixels is 16x16 screen pixels), so the sky patches are wide
+    // enough for the steps to catch them evenly, and the rays stay smooth instead of grainy
+    vec2 tiny = sixteenthSize();
+    float wide = smoothstep(2.0, 8.0, length(delta * small) / float(GODRAYS_SAMPLES)); // (step length, in 1/4-size pixels)
+  #endif
     for (int i = 0; i < GODRAYS_SAMPLES; i++) {
-        vec2 p = clamp(uv + delta * ((float(i) + 0.5) / float(GODRAYS_SAMPLES)), 0.0, 1.0) * small;
+        vec2 q = clamp(uv + delta * ((float(i) + dither) / float(GODRAYS_SAMPLES)), 0.0, 1.0);
+        vec2 p = q * small;
+        float m = 0.0;
+  #ifdef BLOOM
+        if (wide < 1.0)
+  #endif
         // two reads a little apart, for the same smoothness the old 1/8-size mask had
-        sum += 0.5 * (texture2D(colortex1, clamp((p + 0.75) / small, lo, hi)).a
-                    + texture2D(colortex1, clamp((p - 0.75) / small, lo, hi)).a);
+        m = 0.5 * (texture2D(colortex1, clamp((p + 0.75) / small, lo, hi)).a
+                 + texture2D(colortex1, clamp((p - 0.75) / small, lo, hi)).a);
+  #ifdef BLOOM
+        if (wide > 0.0) m = mix(m, texture2D(colortex10, clamp(q, 0.5 / tiny, 1.0 - 0.5 / tiny)).a, wide);
+  #endif
+        sum += m;
     }
     sum /= float(GODRAYS_SAMPLES);
   #ifdef END
@@ -110,7 +132,7 @@ vec3 lensFlare(vec2 uv) {
     for (int i = 0; i < 5; i++) {
         vec2 o = i == 0 ? vec2(0.0) : vec2(cos(float(i) * 1.5708), sin(float(i) * 1.5708)) * 0.006;
         vec2 p = clamp(sunUV + o, 0.001, 0.999);
-        vis += step(1.0, texture2D(depthtex0, p).r) * clamp(texture2D(colortex0, p).a - 2.0, 0.0, 1.0); // (sky: 2 + mask)
+        vis += step(1.0, texture2D(depthtex0, (p) * RS).r) * clamp(texture2D(colortex0, p).a - 2.0, 0.0, 1.0); // (sky: 2 + mask)
     }
     vis /= 5.0;
     if (vis <= 0.0) return vec3(0.0);

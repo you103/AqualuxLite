@@ -132,9 +132,12 @@ void main() {
     }
 
     // Marked as water (colortex6, as vanilla water does) so the fog pass adds the water's real
-    // depth and shoreline foam: r = water, g = sky light, b = sunlight, a = block light
-    /* DRAWBUFFERS:06 */
+    // depth and shoreline foam (the layout is in program/water.glsl; never a flat top that
+    // Refraction & Reflections redraws)
+    /* DRAWBUFFERS:0673 */
     gl_FragData[0] = outCol;
-    gl_FragData[1] = vec4(1.0, skyLM, clamp(sunVis, 0.0, 1.0), lmcoord.x);
+    gl_FragData[1] = vec4(1.0, skyLM, clamp(sunVis, 0.0, 1.0), 1.0);
+    gl_FragData[2] = vec4(lmcoord.x, min(length(viewPos) / 2048.0, 1.0), 0.0, 1.0);
+    gl_FragData[3] = vec4(tint, 1.0);
 }
 #endif

@@ -14,7 +14,7 @@ float ambientOcclusion(vec3 vpos, vec3 n, float dither) {
         vec2 disk = vec2(cos(ang), sin(ang)) * sqrt(r);
         vec3 sp = vpos + (t * disk.x + b * disk.y + n * sqrt(1.0 - r)) * radius * (0.35 + 0.65 * r);
         vec3 ss = viewToScreen(sp);
-        if (ss.x < 0.0 || ss.x > 1.0 || ss.y < 0.0 || ss.y > 1.0) continue;
+        if (ss.x < 0.0 || ss.x > UV_SCALE || ss.y < 0.0 || ss.y > UV_SCALE) continue;
         float sceneZ = screenToView(ss.xy, texture2D(depthtex0, ss.xy).r).z;
         float diff = sceneZ - sp.z;                       // > 0: something is in front of the sample
         occ += step(0.03, diff) * (1.0 - smoothstep(0.0, radius * 1.5, diff));

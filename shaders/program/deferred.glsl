@@ -24,7 +24,7 @@ varying vec3 ambientCol;
 
 #ifdef VSH
 void main() {
-    texcoord = gl_MultiTexCoord0.xy;
+    texcoord = gl_MultiTexCoord0.xy * RS; // (Render Scale: the drawn part of the screen)
     getLightColors(lightCol, ambientCol);
     gl_Position = ftransform();
 }

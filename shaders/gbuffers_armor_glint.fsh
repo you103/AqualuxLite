@@ -2,4 +2,5 @@
 #define FSH
 #define OVERWORLD
 #define EMISSIVE
+#define GLINT
 #include "/program/textured.glsl"

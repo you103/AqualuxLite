@@ -133,24 +133,43 @@ option.UNDERWATER_DISTORTION.comment=A gentle wavy distortion of your view while
 
 # ---------------- Sky & Clouds ----------------
 option.VOLUMETRIC_CLOUDS=§cVolumetric Clouds
-option.VOLUMETRIC_CLOUDS.comment=3D clouds lit by the sun that glow at sunset. Pick their look with §eCloud Style§r. Off = Minecraft's own flat clouds. Moderate FPS cost when looking at the sky.
+option.VOLUMETRIC_CLOUDS.comment=3D clouds lit by the sun that glow at sunset. Pick their look with §eCloud Style§r. Off = Minecraft's own flat clouds. Small FPS cost with the default §eBlocky§r style, more with §eRealistic§r.
 option.CLOUD_STYLE=§eCloud Style
-option.CLOUD_STYLE.comment=§lRealistic§r: soft, puffy, detailed clouds. §lBlocky§r: chunky Minecraft-shaped cloud blocks with soft shader lighting and shading (like Complementary's blocky clouds); they drift as blocks and cast blocky shadows. §lStylized§r: soft shapes with crisp edges and simple cartoon shading. Blocky is usually the cheapest.
+option.CLOUD_STYLE.comment=§lRealistic§r: soft, puffy, detailed clouds. §lBlocky§r (default): fluffy cloud blocks like Complementary Reimagined: Minecraft-shaped, but soft and rounded like cotton, lit by the sun shining through. §lStylized§r: soft shapes with crisp edges and simple cartoon shading. §lSharp Blocky§r: hard-edged cloud blocks with flat shaded faces; the cheapest.
 value.CLOUD_STYLE.0=Realistic
 value.CLOUD_STYLE.1=Blocky
 value.CLOUD_STYLE.2=Stylized
+value.CLOUD_STYLE.3=Sharp Blocky
 option.CLOUD_LAYERS=§eCloud Layers
-option.CLOUD_LAYERS.comment=1 = one layer of clouds. 2 = adds a second, thinner layer higher up that drifts a bit faster, so clouds sit at different heights like in real life. 2 costs a little more FPS when looking at the sky.
+option.CLOUD_LAYERS.comment=How many heights clouds float at. 1 = one layer. Each extra layer sits §eLayer Spacing§r higher than the last, a little thinner and sparser, with its own pattern, drifting a bit faster: a deep sky with clouds above clouds, like real weather. Each layer costs a little FPS when looking up (the higher ones are cheaper). 3 is the default; 5 for the fullest sky.
 value.CLOUD_LAYERS.1=1 (one height)
 value.CLOUD_LAYERS.2=2 (two heights)
-option.CLOUD_LAYER2_HEIGHT=§aUpper Layer Height
-option.CLOUD_LAYER2_HEIGHT.comment=How far above the main clouds the second layer floats, in blocks. Only with §eCloud Layers§r set to 2.
+value.CLOUD_LAYERS.3=3 (three heights)
+value.CLOUD_LAYERS.4=4 (four heights)
+value.CLOUD_LAYERS.5=5 (five heights)
+option.CLOUD_LAYER2_HEIGHT=§aLayer Spacing
+option.CLOUD_LAYER2_HEIGHT.comment=How far apart the cloud layers float, in blocks (each layer this much above the one below). Only with §eCloud Layers§r set to 2 or more. Free.
 option.HIGH_CIRRUS=§aHigh Wispy Clouds
 option.HIGH_CIRRUS.comment=Thin, feathery streaks very high in the sky, above all other clouds. They glow orange and pink at sunset. Almost free.
 option.BLOCKY_CLOUD_SIZE=§aBlock Width
-option.BLOCKY_CLOUD_SIZE.comment=How wide each cloud block is, in Minecraft blocks (vanilla clouds are 12). Only for the §eBlocky§r style.
+option.BLOCKY_CLOUD_SIZE.comment=How wide each cloud block is, in Minecraft blocks (vanilla clouds are 12). Only for the §eBlocky§r and §eSharp Blocky§r styles.
 option.BLOCKY_CLOUD_THICKNESS=§aBlock Height
-option.BLOCKY_CLOUD_THICKNESS.comment=How tall the cloud blocks are, in Minecraft blocks (vanilla clouds are 4). Only for the §eBlocky§r style.
+option.BLOCKY_CLOUD_THICKNESS.comment=How tall the cloud blocks are, in Minecraft blocks (vanilla clouds are 4). Taller = puffier fluffy clouds. Only for the §eBlocky§r and §eSharp Blocky§r styles.
+option.BLOCKY_SIZE_FALLOFF=§aSmaller Blocks Higher Up
+option.BLOCKY_SIZE_FALLOFF.comment=Each cloud layer up has smaller blocks, so the high layers look further away. The cloud banks stay the same size, only the blocks they're made of shrink. 0 = every layer has the same blocks. Only for the §eBlocky§r and §eSharp Blocky§r styles. No FPS cost.
+value.BLOCKY_SIZE_FALLOFF.0.0=Off
+value.BLOCKY_SIZE_FALLOFF.0.04=Slightly
+value.BLOCKY_SIZE_FALLOFF.0.08=Moderately
+value.BLOCKY_SIZE_FALLOFF.0.12=Strongly
+value.BLOCKY_SIZE_FALLOFF.0.16=Very strongly
+option.BLOCKY_CLOUD_WISPS=§aWispy Edges
+option.BLOCKY_CLOUD_WISPS.comment=Frays the edges of the clouds and lets small puffs break off them, so they look less like a grid. 0 = clean, smooth edges. Only for the §eBlocky§r style. Tiny FPS cost.
+option.BLOCKY_CLOUD_RIM=§aCloud Edge Glow
+option.BLOCKY_CLOUD_RIM.comment=When you look toward the sun, the thin edges of clouds glow where sunlight shines through them, like real silver linings. 0 = off. Only for the §eBlocky§r style. No FPS cost.
+option.CLOUD_SUNSET_GLOW=§aSunset Cloud Colour
+option.CLOUD_SUNSET_GLOW.comment=At sunrise and sunset the low sun lights the clouds from below, so their undersides and the sides facing it glow orange and pink. 0 = off. Only for the §eBlocky§r style. No FPS cost.
+option.CLOUD_LAYER_HAZE=§aDistant Layer Haze
+option.CLOUD_LAYER_HAZE.comment=Far-away clouds fade into the sky, and each higher layer is a little paler and hazier, as if seen through more air. Makes several cloud layers look stacked one behind the other. 0 = all layers equally clear. Only for the §eBlocky§r style. No FPS cost.
 option.CLOUD_STEPS=§eCloud Quality
 option.CLOUD_STEPS.comment=Higher = smoother, more detailed clouds, lower FPS when looking up. Lower this first if clouds cost too much. Realistic and Stylized styles only.
 option.CLOUD_COVERAGE=§aCloud Amount
@@ -245,6 +264,8 @@ option.GLOW_LIGHT_STRENGTH=§aGlow Light Strength
 option.GLOW_LIGHT_STRENGTH.comment=How much light glowing blocks cast on the blocks around them.
 option.EMISSIVE_STRENGTH=§aGlow Brightness
 option.EMISSIVE_STRENGTH.comment=How brightly all glowing blocks shine: torches, lanterns, lava, glowstone, ores and the blocks above.
+option.GLINT_STRENGTH=§aEnchantment Glint
+option.GLINT_STRENGTH.comment=How strong the purple shimmer on enchanted items and armor is. 1.0 looks like vanilla Minecraft; 0 hides it.
 option.RP_INFO=§b» Which resource packs work (hover me)
 value.RP_INFO.0=
 option.RP_INFO.comment=§lPBR packs§r (labPBR format: VibrantPBR, Patrix, Vanilla Normals Renewed...): use the settings on this page. §lHD packs§r (32x to 512x): Bumpy Block Textures adjusts to them by itself. §l3D plant packs§r (Fancy Crops, taller grass...): plants sway as a whole. §lConnected textures§r (Stay True, Overlays...): need the Continuity mod. §lFresh Animations§r: needs the EMF and ETF mods. Not supported: custom sky packs (they need the Celestial mod and replace the shader's own sky) and old-style "SEUS" PBR packs.
@@ -305,6 +326,15 @@ option.HEAT_HAZE_STRENGTH=§aHeat Haze Strength
 option.HEAT_HAZE_STRENGTH.comment=How much the hot Nether air wobbles. 0 = no shimmer (keeps the glowing fog).
 option.END_NEBULA=§aEnd Nebula Sky
 option.END_NEBULA.comment=Replaces the flat End sky with deep space: glowing magenta, violet and teal nebulae with dark dust lanes, a galactic band, twinkling and coloured stars, and the bright star that lights the End. Almost free.
+option.NIGHT_PLANETS=§aPlanets
+option.NIGHT_PLANETS.comment=A few small planets among the stars on clear nights: a ringed gas giant, a rusty red planet and a pale ice world. They wheel across the sky with the stars and drift a little from night to night. Much smaller than the End's planet. Needs §aNight Sky§r on. Free.
+option.PLANET_SIZE=§aPlanet Size
+option.PLANET_SIZE.comment=How big the night-sky planets look.
+value.PLANET_SIZE.0.5=Tiny
+value.PLANET_SIZE.0.75=Small
+value.PLANET_SIZE.1.0=Normal
+value.PLANET_SIZE.1.5=Large
+value.PLANET_SIZE.2.0=Huge
 option.END_PLANET=§aRinged Planet
 option.END_PLANET.comment=A giant ringed planet hangs in the End sky, lit by the End's star, with glowing atmosphere and shadowed rings. Only with §aEnd Nebula Sky§r on. Free.
 option.NEBULA_BRIGHTNESS=§aNebula Brightness
@@ -330,6 +360,9 @@ option.ATMOSPHERIC_DEPTH.comment=Makes faraway land look really far away: the ai
 value.ATMOSPHERIC_DEPTH.0.0=Off
 option.VALLEY_MIST=§aValley Mist
 option.VALLEY_MIST.comment=A layer of low mist lies on rivers, lakes and valley floors, thinning out higher up, so from a hill you look down on misty valleys. Thickest around sunrise, it burns off through the morning and comes back in the evening and after rain. More in swamps, almost none in deserts. Nearly free (the sunbeams are §eLight Beams§r).
+option.MOD_FOG_PARTICLES=§aMod Fog Particles
+option.MOD_FOG_PARTICLES.comment=How thick fog from other mods shows (like the forest, plains and cave fog of §eAtmospherics§r, which is made of big see-through particles). The shader lights it like its own mist and softens it where it touches blocks. 0 = hide it completely; 1 = as thick as the mod makes it. No FPS cost.
+value.MOD_FOG_PARTICLES.0.0=Hidden
 option.MIST_DENSITY=§aMist Thickness
 option.MIST_DENSITY.comment=How thick the valley mist gets.
 option.MIST_HEIGHT=§aMist Height
@@ -396,6 +429,14 @@ option.VIGNETTE=§aVignette
 option.VIGNETTE.comment=Darkens the edges of the screen slightly, like a camera lens. 0 = off.
 option.FXAA=§aAnti-Aliasing (FXAA)
 option.FXAA.comment=Smooths jagged, stair-stepped outlines of blocks against the sky and against each other. Only touches real edges, so block textures stay crisp. Very small FPS cost.
+option.RENDER_SCALE=§aRender Scale
+option.RENDER_SCALE.comment=Draws the world at a lower resolution and lets §eTemporal Anti-Aliasing§r scale it back up to your screen, blending frames to bring back most of the detail. The biggest FPS boost in the pack: §a75%§r draws about half the pixels. Lower = faster but softer. 100% = off. Needs §eTAA§r on. Works in every dimension.
+value.RENDER_SCALE.50=50%
+value.RENDER_SCALE.60=60%
+value.RENDER_SCALE.67=67%
+value.RENDER_SCALE.75=75%
+value.RENDER_SCALE.85=85%
+value.RENDER_SCALE.100=100% (off)
 option.TAA=§eTemporal Anti-Aliasing (TAA)
 option.TAA.comment=The smoothest picture: each frame is drawn shifted by a tiny fraction of a pixel and the frames are blended, so edges are smooth and detailed HD textures, grass and gravel stop shimmering and sparkling in the distance. Moving things are kept from leaving trails. Replaces §aFXAA§r while on. Try §aSharpening§r 0.25-0.5 with it for extra crispness. Medium FPS cost (one full-size pass, plus the fog pass can no longer be merged into the last one).
 

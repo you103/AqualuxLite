@@ -2,11 +2,13 @@
 // instead of Iris building a full mipmap chain of the screen every frame (several times
 // cheaper). Each pixel is the average of a 4x4 block of the level above it:
 //   composite8 (BLOOM_FIRST): 1/4 size from the picture  -> colortex1 (a 1/4-size buffer)
-//   composite9:               1/16 size from the 1/4 copy -> colortex10 (a 1/16-size buffer)
+//   composite9:               1/16 size from the 1/4 copy -> colortex10 (a 1/16-size buffer;
+//                             alpha: the open-sky mask again, smoother, for far god rays)
 // The 1/4 copy's alpha is the open-sky mask averaged over 8x8 pixels (twice the block, so
 // leaves and fences don't make the rays grainy): god rays march through it, so composite8
 // also runs for god rays alone. composite9 also works out auto exposure and autofocus
 // (colortex8), which saves the separate pass for them.
+#define SCREEN_UV_PASS // (after TAA: full screen; the depth buffer is read at uv * RS)
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
 #include "/lib/buffers.glsl"
@@ -58,11 +60,11 @@ void main() {
     gl_FragData[0] = vec4(sum.rgb * 0.25, sky / 16.0);
 #elif defined CAMERA_STATE
     /* RENDERTARGETS: 10,8 */
-    gl_FragData[0] = vec4(sum.rgb * 0.25, 1.0);
+    gl_FragData[0] = sum * 0.25; // (alpha: the open-sky mask, for far god rays)
     gl_FragData[1] = vec4(cameraState(), 0.0, 0.0, 1.0);
 #else
     /* RENDERTARGETS: 10 */
-    gl_FragData[0] = vec4(sum.rgb * 0.25, 1.0);
+    gl_FragData[0] = sum * 0.25; // (alpha: the open-sky mask, for far god rays)
 #endif
 }
 #endif

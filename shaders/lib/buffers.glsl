@@ -12,7 +12,9 @@ const int colortex11Format = RGBA16F;
 const int colortex12Format = RGBA16F;
 const int colortex13Format = RGBA16F;
 const int colortex6Format = RGBA8;
-const int colortex7Format = RGBA8;
+const int colortex7Format = RGBA16;
+const int colortex14Format = RGBA8;
+const int colortex15Format = R8;
 const int shadowcolor1Format = RG8;
 */
 const bool colortex4Clear = false;
@@ -27,6 +29,8 @@ const bool colortex10Clear = false;
 const bool colortex11Clear = false;
 const bool colortex12Clear = false;
 const bool colortex13Clear = false; // TAA history (program/taa.glsl)
+const bool colortex14Clear = false; // fluffy cloud block map (program/cloudgrid.glsl), redrawn every frame
+const bool colortex15Clear = false; // (its 5th layer)
 const bool shadowcolor1Clear = false;
 const vec4 colortex0ClearColor = vec4(0.0, 0.0, 0.0, 1.0);
 const vec4 colortex6ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
@@ -44,6 +48,8 @@ const vec4 colortex6ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
 //   colortex10  1/16 where glowing spots are (glow light, deferred), then bloom's 1/16 copy
 //                    (composite9)
 //   colortex11  1/16 glow light spread onto the blocks around (deferred)
+//   colortex14  512x512 the fluffy cloud blocks around you, layers 1-4 (prepare), read by the cloud pass
+//   colortex15  512x512 the same for layer 5
 //   colortex12  1/4  the mist near you with its sunbeams (mist pass, composite), read by the fog work in final
 // Sizes in pixels, rounded down like Iris does. Read them with uv = position / size.
 vec2 halfSize()      { return floor(vec2(viewWidth, viewHeight) * 0.5); }

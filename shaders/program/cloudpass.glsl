@@ -6,12 +6,16 @@
 //   front of it with a + 4.0 (only where the line of sight reaches the clouds' height band: far
 //   mountains, flying); everywhere else the work is skipped and the spot marked (CLOUDS_SKIPPED).
 // colortex5 (half size): ambient occlusion. r = AO, g = distance (for edge-aware upscaling).
+#define FRAME_COUNTER // (the AO pattern turns every frame)
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
 #include "/lib/common.glsl"
 #include "/lib/atmosphere.glsl"
 #include "/lib/buffers.glsl"
 #ifdef VOLUMETRIC_CLOUDS
+  #ifdef FSH
+    #define CLOUD_GRID_TEX // (fluffy blocky clouds: read the block map, program/cloudgrid.glsl)
+  #endif
 #include "/lib/clouds.glsl"
 #endif
 
@@ -21,7 +25,7 @@ varying vec3 ambientCol;
 
 #ifdef VSH
 void main() {
-    texcoord = gl_MultiTexCoord0.xy;
+    texcoord = gl_MultiTexCoord0.xy * RS; // (Render Scale: the drawn part of the screen)
     getLightColors(lightCol, ambientCol);
     gl_Position = ftransform();
 }
@@ -33,9 +37,24 @@ uniform sampler2D depthtex0;
 uniform sampler2D dhDepthTex0;
 #endif
 #ifdef AMBIENT_OCCLUSION
-  #define AO_SAMPLE_COUNT (AO_SAMPLES * 2) // (a quarter of the pixels: twice the samples is still cheap)
+  #ifdef TAA
+    // TAA blends many frames together, and the sample pattern turns every frame (aoDither),
+    // so each frame needs only a few: AO Quality's count gives the same smoothness as twice
+    // as many fixed samples. Each sample is a scattered depth read, ~0.06 ms at 1440p.
+    #define AO_SAMPLE_COUNT AO_SAMPLES
+  #else
+    #define AO_SAMPLE_COUNT (AO_SAMPLES * 2) // (a quarter of the pixels: twice the samples)
+  #endif
 #include "/lib/ao.glsl"
 #endif
+
+float aoDither() {
+#ifdef TAA
+    return ign(gl_FragCoord.xy + 5.588238 * float(frameCounter - (frameCounter / 64) * 64));
+#else
+    return ign(gl_FragCoord.xy);
+#endif
+}
 
 // 1 if this full-size pixel shows open sky (no blocks, no Distant Horizons terrain)
 float openSky(vec2 pixel) {
@@ -94,7 +113,7 @@ void main() {
                 vec3 dy = abs(pu.z - vpos.z) < abs(vpos.z - pd.z) ? pu - vpos : vpos - pd;
                 vec3 n = normalize(cross(dx, dy));
                 if (dot(n, vpos) > 0.0) n = -n; // (facing the camera)
-                ao.r = mix(1.0, ambientOcclusion(vpos, n, ign(gl_FragCoord.xy)), 1.0 - smoothstep(32.0, 64.0, -vpos.z));
+                ao.r = mix(1.0, ambientOcclusion(vpos, n, aoDither()), 1.0 - smoothstep(32.0, 64.0, -vpos.z));
             }
             ao.g = -vpos.z;
         }

@@ -10,7 +10,7 @@ varying vec2 texcoord;
 
 #ifdef VSH
 void main() {
-    texcoord = gl_MultiTexCoord0.xy;
+    texcoord = gl_MultiTexCoord0.xy * RS; // (Render Scale: the drawn part of the screen)
     gl_Position = ftransform();
 }
 #endif

@@ -80,7 +80,7 @@ void main() {
             vec3 light = vec3(0.0);
             for (int k = 0; k < 16; k++) { // (spread evenly over the disc: a "golden angle" spiral)
                 float r = R * sqrt((float(k) + 0.5) / 16.0), a = float(k) * 2.39996;
-                vec2 tp = clamp(cell + vec2(cos(a), sin(a)) * r, vec2(0.5), small - 0.5);
+                vec2 tp = clamp(cell + vec2(cos(a), sin(a)) * r, vec2(0.5), small * UV_SCALE - 0.5);
                 vec4 e = texture2D(colortex10, tp / small);
                 float b = luma(e.rgb);
                 if (b > 1e-5) {

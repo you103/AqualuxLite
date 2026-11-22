@@ -17,7 +17,10 @@ Getting started
   green = free, yellow = small, red = bigger.
 
 Biggest FPS levers (measured on an M4 at 1440p, per frame)
-  Volumetric Clouds ............ ~1.2 ms  (off = vanilla clouds, still fogged)
+  Render Scale ................. 75% draws about half the pixels (Shader options >
+                                 Brightness & Colour, needs TAA; overworld only)
+  Volumetric Clouds ............ ~0.3 - 0.7 ms Blocky (default), ~1.2 ms Realistic
+                                 (off = vanilla clouds, still fogged)
   Bloom + God Rays ............. ~1 ms together
   Water Refraction & Reflections 0.4 - 1.1 ms (more with lots of water on screen)
   Sun Shadows .................. Shadow Resolution and Shadow Distance; keep the

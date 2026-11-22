@@ -50,8 +50,36 @@ float fireFlicker(vec3 worldPos) {
 
 vec2 normalizeLightmap(vec2 lm) { return clamp((lm - 0.03125) * 1.06667, 0.0, 1.0); }
 
+// Render Scale: the world is drawn smaller, into the lower-left RS x RS part of the screen
+// (the world's vertices are moved there in taaJitter, and every pass up to TAA works only on
+// that part: shaders.properties "scale."), and TAA (composite7) scales it back up to the full
+// screen, its blending of jittered frames bringing back much of the detail. Needs TAA.
+// In every dimension: the "scale." lines apply to the Nether's and End's passes of the same
+// name too (they run the same program code), so an overworld-only Render Scale squeezed those
+// worlds (and modded ones that use them, like Cobblemon's raid dens) into the corner.
+#if defined TAA && RENDER_SCALE < 100
+  #define RENDER_SCALED
+  #define RS (float(RENDER_SCALE) / 100.0)
+#else
+  #define RS 1.0
+#endif
+// UV_SCALE: in this pass, where a point of the screen is in the world's buffers (texture uv)
+// = its place on the screen (0..1) * UV_SCALE. TAA and everything after it work on the full
+// screen (SCREEN_UV_PASS: their uvs are screen places); everything before, on the drawn part.
+// The helpers below take and give texture uvs, so passes can read buffers with them directly.
+#ifdef SCREEN_UV_PASS
+  #define UV_SCALE 1.0
+#else
+  #define UV_SCALE RS
+#endif
+// TAA writes its result only to its history (colortex13), not a second full copy to colortex0
+// (saves ~0.17 ms at 1440p): the passes after it read the picture there instead
+#if defined TAA && defined SCREEN_UV_PASS && !defined TAA_PASS
+  #define colortex0 colortex13
+#endif
+
 vec3 screenToViewP(vec2 uv, float depth, mat4 projInv) {
-    vec4 v = projInv * vec4(vec3(uv, depth) * 2.0 - 1.0, 1.0);
+    vec4 v = projInv * vec4(vec3(uv / UV_SCALE, depth) * 2.0 - 1.0, 1.0);
     return v.xyz / v.w;
 }
 
@@ -59,7 +87,8 @@ vec3 screenToView(vec2 uv, float depth) { return screenToViewP(uv, depth, gbuffe
 
 vec3 viewToScreen(vec3 v) {
     vec4 c = gbufferProjection * vec4(v, 1.0);
-    return c.xyz / c.w * 0.5 + 0.5;
+    vec3 s = c.xyz / c.w * 0.5 + 0.5;
+    return vec3(s.xy * UV_SCALE, s.z);
 }
 
 float linearizeDepth(float d) {
@@ -86,7 +115,7 @@ float vanillaFade(vec3 playerPos) {
 bool insideVanillaRange(vec3 playerPos) { return length(playerPos.xz) < far * 0.68 && abs(playerPos.y) < far - 16.0; }
 #endif
 
-#if defined TAA && defined VSH
+#if defined TAA && (defined VSH || defined TAA_PASS || defined FRAME_COUNTER)
 uniform int frameCounter;
 // Temporal anti-aliasing: every frame the whole picture is shifted by a different fraction
 // of a pixel (a Halton 2,3 pattern, 8 frames long), so blending frames together samples
@@ -101,9 +130,24 @@ float taaHalton(int i, int base) {
     }
     return r;
 }
-void taaJitter(inout vec4 pos) {
+vec2 taaOffset() {
     int i = frameCounter - (frameCounter / 8) * 8 + 1;
-    vec2 offs = vec2(taaHalton(i, 2), taaHalton(i, 3)) - 0.5;
-    pos.xy += offs * 2.0 / vec2(viewWidth, viewHeight) * pos.w;
+    return vec2(taaHalton(i, 2), taaHalton(i, 3)) - 0.5;
+}
+void taaJitter(inout vec4 pos) {
+  #ifdef RENDER_SCALED
+    #if (defined TERRAIN || defined SPILL_CULL) && !defined DH_PROGRAM
+    // Into the drawn corner. Whatever lies just past the right or top edge of the view would
+    // land in the rest of the screen and be drawn for nothing (Sodium only skips whole
+    // 16-block sections): block faces clearly past it (more than 2.5 blocks' width on screen, so
+    // a face can never reach back into view) are sent off the screen entirely.
+    if (pos.w > 0.0) {
+        vec2 margin = 2.5 * vec2(gl_ProjectionMatrix[0][0], gl_ProjectionMatrix[1][1]) / pos.w;
+        if (pos.x > (1.0 + margin.x) * pos.w || pos.y > (1.0 + margin.y) * pos.w) pos.xy = vec2(8.0 * pos.w);
+    }
+    #endif
+    pos.xy = (pos.xy + pos.w) * RS - pos.w;
+  #endif
+    pos.xy += taaOffset() * 2.0 / vec2(viewWidth, viewHeight) * pos.w;
 }
 #endif

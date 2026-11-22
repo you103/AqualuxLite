@@ -3,6 +3,7 @@
 // (those reads return garbage on the user's Lunar + Iris setup); instead vanilla water
 // marks itself in colortex6 (and colortex7) so composite can add shoreline foam and,
 // optionally, refraction + terrain reflections.
+#define SPILL_CULL // (block faces: see taaJitter)
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
 #include "/lib/common.glsl"
@@ -84,7 +85,9 @@ void main() {
 
 #ifdef FSH
 uniform sampler2D gtexture;
+#ifdef WATER_DEBUG
 uniform sampler2D colortex3; // opaque scene copy (debug view only)
+#endif
 #ifdef DH_PROGRAM
 uniform sampler2D depthtex0;   // vanilla depth: vanilla geometry always wins
 uniform sampler2D dhDepthTex1; // opaque LOD depth
@@ -101,21 +104,31 @@ uniform sampler2D shadowcolor0;
 #include "/lib/lighting.glsl"
 
 // Water data for composite.
-// colortex6: r = is water, g = sky light, b = sunlight reaching the surface, a = block light
-// colortex7 (Refraction & Reflections only): rgb = water tint, a = 1 on a flat top surface
-//            (0 = not one, so composite leaves it alone)
+// colortex6 (cleared every frame): r = how much of the water shows (1; less where glass, rain or
+//            particles are in front of it), g = sky light, b = sunlight reaching the surface
+//            (g and b multiplied by r)
+// colortex7: r = block light, g = distance to the water surface / 2048, b = 1 on a flat top
+//            surface (Refraction & Reflections redraws those)
+// colortex3: water tint (the biome's water colour, for the deep water composite adds)
+// Glass is drawn in this pass too, often after the water behind it. Water writes alpha 1,
+// replacing what's there; glass writes rgb 0 with its opacity to colortex6, fading the water
+// behind it, and alpha 0 to the others, leaving them alone (blend modes: shaders.properties).
+// Glass used to overwrite all of it with zeros, so the water behind glass vanished.
 #ifdef DH_PROGRAM
   /* DRAWBUFFERS:0 */
   #define WRITE_WATER_MASK(m)
   #define WRITE_WATER_DATA(d)
-#elif defined WATER_SCREEN_EFFECTS
+  #define WRITE_WATER_TINT(t)
+#elif !defined WATER_DEBUG
+  /* DRAWBUFFERS:0673 */
+  #define WRITE_WATER_MASK(m) gl_FragData[1] = (m)
+  #define WRITE_WATER_DATA(d) gl_FragData[2] = (d)
+  #define WRITE_WATER_TINT(t) gl_FragData[3] = (t)
+#else
   /* DRAWBUFFERS:067 */
   #define WRITE_WATER_MASK(m) gl_FragData[1] = (m)
   #define WRITE_WATER_DATA(d) gl_FragData[2] = (d)
-#else
-  /* DRAWBUFFERS:06 */
-  #define WRITE_WATER_MASK(m) gl_FragData[1] = (m)
-  #define WRITE_WATER_DATA(d)
+  #define WRITE_WATER_TINT(t)
 #endif
 
 void main() {
@@ -132,9 +145,10 @@ void main() {
     }
     vec4 tex = vec4(1.0); // LODs carry their color in glcolor only
 #else
-    // No "discard" in this program: on Apple GPUs a shader that can discard pixels runs about
-    // 4.5x slower, and water and glass can fill much of the screen. Pixels that should vanish
-    // are drawn fully transparent instead (visible = 0; fully transparent texels just stay so).
+    // Pixels that should vanish are mostly drawn fully transparent rather than discarded
+    // (visible = 0). The one discard below, for see-through texels, costs nothing here: the
+    // 4.5x penalty Apple GPUs charge for discard is for opaque passes, and this pass is blended
+    // (measured: same speed with or without).
   #ifdef DISTANT_HORIZONS
     visible = step(vanillaFade(worldPos - cameraPosition), ign(gl_FragCoord.xy)); // dissolve into DH water
   #endif
@@ -142,14 +156,20 @@ void main() {
 #endif
 
     if (blockType < 0.5 || blockType > 1.5) {
-        // Stained glass, ice, slime, honey, portals...
+        // Stained glass, ice, slime, honey, portals... (and anything else drawn in this pass,
+        // like sugar cane in some modpacks)
         vec4 albedo = tex * glcolor;
+        // Its fully see-through texels must not be drawn at all: drawn transparent they still
+        // mark the depth buffer, and water behind them drawn afterwards was then hidden there
+        // (gaps in the water inside sugar cane and the clear middle of glass blocks)
+        if (albedo.a * visible < 0.004) discard;
         gFlicker = flicker;
         vec3 col = shadeSurface(toLinear(albedo.rgb), lmcoord, NdotL, shadowPos, worldPos,
                                 lightCol, ambientCol, blockType > 1.5 ? 1.5 : 0.0);
         gl_FragData[0] = vec4(col, albedo.a * visible);
-        WRITE_WATER_MASK(vec4(0.0));
+        WRITE_WATER_MASK(vec4(0.0, 0.0, 0.0, albedo.a * visible)); // (fades the water behind)
         WRITE_WATER_DATA(vec4(0.0));
+        WRITE_WATER_TINT(vec4(0.0));
         return;
     }
 
@@ -194,10 +214,19 @@ void main() {
   #endif
         if (wNormal.y < 0.0) nW.y = -nW.y;
     }
+#ifndef DH_PROGRAM
+    else if (abs(wNormal.y) < 0.3 && !redrawnLater && isEyeInWater == 0) {
+        // Side of a block: falling water (waterfalls, water pouring off an edge)
+        vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), wNormal));
+        vec3 fall = fallingWater(worldPos, side, frameTimeCounter * WATER_WAVE_SPEED);
+        nW = normalize(wNormal + side * fall.x + vec3(0.0, fall.y, 0.0));
+        wake.z = fall.z * WATER_FOAM;
+    }
+#endif
     vec3 N = normalize(mat3(gbufferModelView) * nW);
     vec2 perturb = (N - flatN).xy;
 
-    vec3 scatter    = waterScatter(tint, lightCol, ambientCol, lmcoord.y);
+    vec3 scatter    = waterScatterL(tint, lightCol, ambientCol, lmcoord.y, lmcoord.x);
     vec3 L          = normalize(shadowLightPosition);
 
     vec3 sunSh = vec3(0.0);
@@ -218,12 +247,16 @@ void main() {
     vec3 H = normalize(L - V);
     float spec = ggx(max(dot(N, H), 0.0), 0.12) * 0.005 * step(0.0, dot(flatN, L));
     vec3 glint = lightCol * sunSh * min(spec, 50.0);
+    // Torchlight glittering on the ripples (the light's direction isn't known: taken as coming
+    // from above, which lights the wave slopes that face you)
+    vec3 torch = waterBlockLight(lmcoord.x) - waterBlockLight(0.0);
+    if (lmcoord.x > 0.3) glint += torch * min(ggx(max(dot(N, normalize(flatN - V)), 0.0), 0.22) * 0.004, 2.0);
 
 #if defined WATER_DEBUG && !defined DH_PROGRAM
     // Split view for troubleshooting: left = raw scene copy (colortex3),
     // middle = opaque depth (bands every 8 blocks), right = normal water
-    WRITE_WATER_MASK(vec4(0.0));
-    WRITE_WATER_DATA(vec4(0.0));
+    WRITE_WATER_MASK(vec4(0.0, 0.0, 0.0, 1.0));
+    WRITE_WATER_DATA(vec4(0.0, 0.0, 0.0, 1.0));
     if (screenUV.x < 0.3333) { gl_FragData[0] = vec4(texture2D(colortex3, screenUV).rgb, 1.0); return; }
     if (screenUV.x < 0.6667) {
         float ld = linearizeDepth(texture2D(OPAQUE_DEPTH, screenUV).r);
@@ -248,7 +281,12 @@ void main() {
   #if defined OVERWORLD && defined VOLUMETRIC_CLOUDS
         if (fres > 0.06 && !redrawnLater) skyR = flatCloudsOnSky(mat3(gbufferModelViewInverse) * R, skyR, lightCol, ambientCol);
   #endif
-        vec3 refl = skyR * skyVis + scatter * 0.5 * (1.0 - skyVis);
+        // Where the sky can't be seen (caves, indoors) the water mirrors its dim surroundings, lit
+        // by the torches around, and less strongly: it stays clear, showing the bed under it,
+        // instead of turning into a black mirror at low angles
+        vec3 cave = waterBlockLight(lmcoord.x) * 0.3 + scatter * 0.5;
+        vec3 refl = skyR * skyVis + cave * (1.0 - skyVis);
+        fres *= mix(0.45, 1.0, skyVis);
 
         // ---- Blend over the real scene: no screen-texture reads at all ----
         // Alpha blending can only dim what's behind evenly, so weight the transmittance
@@ -279,11 +317,12 @@ void main() {
 
     // Flat tops that the fog pass redraws (Refraction & Reflections) leave the picture under
     // them as it is (alpha 0): that pass then sees the lake bed right there, so no copy of the
-    // scene has to be stored before water is drawn (that copy cost ~1.3 ms per frame)
-    gl_FragData[0] = vec4(outCol.rgb, redrawnLater ? 0.0 : outCol.a * visible);
-    WRITE_WATER_MASK(vec4(1.0, lmcoord.y, clamp(luma(sunSh), 0.0, 1.0), lmcoord.x) * visible);
-#ifndef DH_PROGRAM
-    WRITE_WATER_DATA(vec4(tint, wNormal.y > 0.5 ? 1.0 : 0.0) * visible);
-#endif
+    // scene has to be stored before water is drawn (that copy cost ~1.3 ms per frame).
+    // (Almost 0, not 0: newer Iris versions throw away translucent pixels with alpha 0, and the
+    // water data written below with them, so the water vanished. 0.002 can't be seen.)
+    gl_FragData[0] = vec4(outCol.rgb, redrawnLater ? 0.002 : outCol.a * visible);
+    WRITE_WATER_MASK(vec4(1.0, lmcoord.y, clamp(luma(sunSh), 0.0, 1.0), 1.0) * visible);
+    WRITE_WATER_DATA(vec4(lmcoord.x, min(dist / 2048.0, 1.0), wNormal.y > 0.5 ? 1.0 : 0.0, 1.0) * visible);
+    WRITE_WATER_TINT(vec4(tint, 1.0) * visible);
 }
 #endif

@@ -5,6 +5,8 @@
 // gravel) settle into a smooth, stable picture instead of shimmering. To keep moving things
 // from leaving trails, the history is first pulled into the range of colours around the pixel
 // in the new frame.
+#define SCREEN_UV_PASS // (texcoord: the full screen; this frame is read at texcoord * RS)
+#define TAA_PASS
 #include "/lib/settings.glsl"
 #include "/lib/uniforms.glsl"
 #include "/lib/common.glsl"
@@ -20,7 +22,8 @@ void main() {
 
 #ifdef FSH
 uniform sampler2D colortex0;  // this frame (alpha: marks for later passes, passed on as is)
-uniform sampler2D colortex13; // the anti-aliased picture so far (full size, kept between frames)
+uniform sampler2D colortex13; // the anti-aliased picture so far (full size, kept between frames;
+                              // the passes after this one read the picture from it)
 uniform sampler2D depthtex0;
 uniform mat4 gbufferPreviousModelView;
 uniform mat4 gbufferPreviousProjection;
@@ -48,7 +51,7 @@ vec2 previousUV(vec2 uv, float depth) {
 #ifdef DISTANT_HORIZONS
     bool lod = false;
     if (depth >= 1.0) {
-        float dd = texture2D(dhDepthTex0, uv).r;
+        float dd = texture2D(dhDepthTex0, uv * RS).r;
         if (dd < 1.0) { vp = screenToViewP(uv, dd, dhProjectionInverse); lod = true; }
     }
     if (depth >= 1.0 && !lod) {
@@ -95,25 +98,38 @@ vec3 historyAt(vec2 uv) {
 
 void main() {
     vec2 px = 1.0 / vec2(viewWidth, viewHeight);
-    vec4 cur = texture2D(colortex0, texcoord, -15.0);
+    // Where this pixel is in this frame's picture: with Render Scale, a spot of the smaller
+    // drawn picture, moved by this frame's jitter so the point read is the same every frame
+    // (the blending of the jittered frames then brings back the detail between its pixels)
+    vec2 suv = texcoord * RS;
+#ifdef RENDER_SCALED
+    suv += taaOffset() * px;
+    // The passes before this one cover the drawn part's whole pixels only (its last, partial
+    // row and column hold nothing new): stay half a pixel inside them
+    vec2 drawnMax = (floor(vec2(viewWidth, viewHeight) * RS) - 0.5) * px;
+    suv = min(suv, drawnMax);
+#else
+    vec2 drawnMax = vec2(1.0);
+#endif
+    vec4 cur = texture2D(colortex0, suv, -15.0);
     vec3 c0 = toYCoCg(squash(max(cur.rgb, 0.0)));
 
-    // Colour range of the 3x3 neighbourhood: a box (min/max) tightened by the spread
+    // Colour range of the pixel and its 4 direct neighbours: a box (min/max) tightened by the
+    // spread. (The 4 diagonal ones were read too: they changed the box very little, and each
+    // read of the full-size picture costs ~0.06 ms at 1440p.)
     vec3 mn = c0, mx = c0, m1 = c0, m2 = c0 * c0;
-    for (int y = -1; y <= 1; y++) {
-        for (int x = -1; x <= 1; x++) {
-            if (x == 0 && y == 0) continue;
-            vec3 s = tap(texcoord + vec2(x, y) * px);
-            mn = min(mn, s); mx = max(mx, s);
-            m1 += s; m2 += s * s;
-        }
+    for (int k = 0; k < 4; k++) {
+        vec2 o = k < 2 ? vec2(float(k) * 2.0 - 1.0, 0.0) : vec2(0.0, float(k) * 2.0 - 5.0);
+        vec3 s = tap(min(suv + o * px, drawnMax));
+        mn = min(mn, s); mx = max(mx, s);
+        m1 += s; m2 += s * s;
     }
-    m1 /= 9.0;
-    vec3 sd = sqrt(max(m2 / 9.0 - m1 * m1, 0.0));
+    m1 /= 5.0;
+    vec3 sd = sqrt(max(m2 / 5.0 - m1 * m1, 0.0));
     mn = max(mn, m1 - 1.25 * sd);
     mx = min(mx, m1 + 1.25 * sd);
 
-    float depth = texture2D(depthtex0, texcoord).r;
+    float depth = texture2D(depthtex0, suv).r;
     vec2 prev = previousUV(texcoord, depth);
     vec3 result = c0;
     if (all(greaterThan(prev, vec2(0.0))) && all(lessThan(prev, vec2(1.0)))) {
@@ -129,13 +145,15 @@ void main() {
         // less smearing)
         float speed = length((texcoord - prev) * vec2(viewWidth, viewHeight));
         float a = mix(0.08, 0.2, smoothstep(0.5, 12.0, speed));
+#ifdef RENDER_SCALED
+        a *= 0.5 + 0.5 * RS; // (fewer real pixels per screen pixel: each frame adds less, more are averaged)
+#endif
         result = mix(h, c0, a);
     }
     vec3 outCol = unsquash(fromYCoCg(result));
     outCol = clamp(outCol, 0.0, 65000.0); // (never pass on NaN or infinity: the history keeps them)
 
-    /* RENDERTARGETS: 0,13 */
+    /* RENDERTARGETS: 13 */
     gl_FragData[0] = vec4(outCol, cur.a);
-    gl_FragData[1] = vec4(outCol, 1.0);
 }
 #endif

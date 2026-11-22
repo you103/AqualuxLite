@@ -2,4 +2,5 @@
 #define VSH
 #define END
 #define EMISSIVE
+#define GLINT
 #include "/program/textured.glsl"
