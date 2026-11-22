@@ -248,17 +248,18 @@ float blockEdges(vec2 uv) {
     float dD = texture2DLod(depthtex0, uD * RS, 0.0).r, dU = texture2DLod(depthtex0, uU * RS, 0.0).r;
     float edge;
     if (max(max(dL, dR), max(dD, dU)) >= 1.0) {
-        edge = 1.0; // the outline of a block against the sky
+        edge = 0.5; // the outline of a block against the sky (lighter than a crease)
     } else {
         vec3 pL = screenToView(uL, dL), pR = screenToView(uR, dR);
         vec3 pD = screenToView(uD, dD), pU = screenToView(uU, dU);
         // Outline: a neighbour much further away (the line goes on the nearer block)
         float farthest = max(max(length(pL), length(pR)), max(length(pD), length(pU)));
-        float outline = step(dist * 1.04 + 0.15, farthest);
+        // (soft, and lighter than a crease: shading, not an ink line)
+        float outline = smoothstep(dist * 1.03 + 0.1, dist * 1.15 + 0.5, farthest) * 0.5;
         // Crease: the surface on one side faces another way than on the other side
         vec3 n1 = normalize(cross(pR - pC, pU - pC));
         vec3 n2 = normalize(cross(pC - pL, pC - pD));
-        float crease = 1.0 - smoothstep(0.7, 0.9, dot(n1, n2));
+        float crease = 1.0 - smoothstep(0.5, 0.95, dot(n1, n2));
         edge = max(outline, crease);
     }
     return 1.0 - edge * fade * BLOCK_EDGE_STRENGTH;

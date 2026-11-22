@@ -204,7 +204,7 @@ const float drynessHalfLife = 600.0;
 #define UNDERWATER_SHAFTS           // Sunbeams through the water while swimming
 #define AMBIENT_OCCLUSION           // Soft contact shadows in corners and under ledges
 #define BLOCK_EDGES                 // Thin dark lines on block edges, so blocks read as 3D cubes
-#define BLOCK_EDGE_STRENGTH 0.3     // [0.15 0.2 0.3 0.4 0.5 0.7]
+#define BLOCK_EDGE_STRENGTH 0.15    // [0.05 0.1 0.15 0.2 0.3 0.4 0.5]
 #define AO_STRENGTH 0.6             // [0.2 0.4 0.6 0.8 1.0]
 #define AO_SAMPLES 6                // [4 6 8 12]
 
