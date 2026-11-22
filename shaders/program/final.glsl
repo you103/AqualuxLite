@@ -35,7 +35,9 @@ void main() {
     float eyeSky = float(eyeBrightnessSmooth.y) / 240.0;
 #if defined OVERWORLD
     float day = smoothstep(-0.12, 0.12, sunHeight());
-    exposure = EXPOSURE / (0.4 + 0.6 * eyeSky * mix(0.3, 1.0, day));
+    // (Calibrated darker, 2026-11-22: daylight about half a stop lower, caves and night
+    // brightened at most 1.8x instead of 2.5x, for a balanced, less washed-out picture)
+    exposure = EXPOSURE * 0.75 / (0.55 + 0.45 * eyeSky * mix(0.3, 1.0, day));
 #else
     exposure = EXPOSURE * 1.3;
 #endif
@@ -43,7 +45,9 @@ void main() {
     // Adapt to how bright the scene actually is (partly, so night still looks like night).
     // Read here, once per corner of the screen, instead of once per pixel.
     float adapted = texture2DLod(colortex8, vec2(0.5) / sixteenthSize(), 0.0).r;
-    if (adapted > 0.0) exposure = EXPOSURE * clamp(sqrt(0.6 / adapted), 0.5, 2.5);
+    // The scene's average is pulled toward 0.3 (was 0.6: everything looked too bright), and
+    // dark scenes are brightened at most 1.6x (was 2.5x: shade and overcast got washed out)
+    if (adapted > 0.0) exposure = EXPOSURE * clamp(sqrt(0.3 / adapted), 0.4, 1.6);
 #endif
 #ifdef FOG_IN_FINAL
     sceneVSH();
