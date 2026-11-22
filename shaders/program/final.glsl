@@ -233,6 +233,17 @@ vec3 acesFilm(vec3 x) {
     return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
 }
 
+// Filmic (Hable/Uncharted 2) curve with a soft toe and shoulder, white at 10. Compared with
+// ACES: shadows keep detail instead of going black, colours are calmer and highlights
+// roll off gently, while mid-tones stay about as bright (the 1.5 scale matches ACES there).
+vec3 hable(vec3 x) {
+    const float A = 0.40, B = 0.20, C = 0.25, D = 0.15, E = 0.034, F = 0.35;
+    return (x * (A * x + C * B) + D * E) / (x * (A * x + B) + D * F) - E / F;
+}
+vec3 filmicCurve(vec3 x) {
+    return clamp(hable(x * 1.5) / hable(vec3(10.0)), 0.0, 1.0);
+}
+
 void main() {
 #if defined FXAA && !defined TAA // (TAA already smoothed the edges)
     vec3 col = fxaa(texcoord);
@@ -278,7 +289,11 @@ void main() {
     // White balance: negative = cooler/bluer, positive = warmer/golden (brightness kept)
     vec3 wb = vec3(1.0 + 0.07 * COLOR_TEMPERATURE, 1.0 + 0.01 * COLOR_TEMPERATURE, 1.0 - 0.08 * COLOR_TEMPERATURE);
     col *= wb / luma(wb);
+#if TONEMAP == 0
     col = acesFilm(col);
+#else
+    col = filmicCurve(col);
+#endif
     col = max(mix(vec3(luma(col)), col, SATURATION), 0.0);
     col = pow(col, vec3(1.0 / 2.2));
     col = clamp((col - 0.5) * CONTRAST + 0.5, 0.0, 1.0);
