@@ -451,3 +451,7 @@ option.SHADOW_DEBUG=§7Shadow Debug View
 option.SHADOW_DEBUG.comment=Colours surfaces by sunlight: green = sunlit, red = in shadow, blue = beyond shadow distance. For finding shadow problems only - leave OFF.
 option.WATER_DEBUG=§7Water Debug View
 option.WATER_DEBUG.comment=Splits water into three strips (scene copy, depth bands, normal water) to diagnose glitchy water. Leave OFF.
+option.BLOCK_EDGES=§aBlock Edges
+option.BLOCK_EDGE_STRENGTH=§aBlock Edge Darkness
+option.BLOCK_EDGE_STRENGTH.comment=How dark the block edge lines are.
+option.BLOCK_EDGES.comment=Thin dark lines where block faces meet at an angle and around blocks standing in front of others, so blocks look like solid 3D cubes (as in Solas). Flat floors get no grid. Fades out with distance. Almost free.

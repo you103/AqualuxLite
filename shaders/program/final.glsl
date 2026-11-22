@@ -229,6 +229,42 @@ vec3 colorPreset(vec3 c) {
 }
 #endif
 
+#ifdef BLOCK_EDGES
+// Thin dark lines where block faces meet at an angle (a cube's corners and edges) and where
+// a block stands in front of something further away, so blocks read as solid 3D cubes.
+// Flat floors and walls get no grid: only real creases and outlines count. Fades out with
+// distance. Returns how much to darken (1 = not at all).
+float blockEdges(vec2 uv) {
+    vec2 px = 1.0 / vec2(viewWidth, viewHeight);
+    float dC = texture2DLod(depthtex0, uv * RS, 0.0).r;
+    if (dC < 0.56 || dC >= 1.0) return 1.0; // the hand, the sky
+    vec3 pC = screenToView(uv, dC);
+    float dist = length(pC);
+    float fade = 1.0 - smoothstep(12.0, 40.0, dist);
+    if (fade <= 0.0) return 1.0;
+    vec2 uL = uv - vec2(px.x, 0.0), uR = uv + vec2(px.x, 0.0);
+    vec2 uD = uv - vec2(0.0, px.y), uU = uv + vec2(0.0, px.y);
+    float dL = texture2DLod(depthtex0, uL * RS, 0.0).r, dR = texture2DLod(depthtex0, uR * RS, 0.0).r;
+    float dD = texture2DLod(depthtex0, uD * RS, 0.0).r, dU = texture2DLod(depthtex0, uU * RS, 0.0).r;
+    float edge;
+    if (max(max(dL, dR), max(dD, dU)) >= 1.0) {
+        edge = 1.0; // the outline of a block against the sky
+    } else {
+        vec3 pL = screenToView(uL, dL), pR = screenToView(uR, dR);
+        vec3 pD = screenToView(uD, dD), pU = screenToView(uU, dU);
+        // Outline: a neighbour much further away (the line goes on the nearer block)
+        float farthest = max(max(length(pL), length(pR)), max(length(pD), length(pU)));
+        float outline = step(dist * 1.04 + 0.15, farthest);
+        // Crease: the surface on one side faces another way than on the other side
+        vec3 n1 = normalize(cross(pR - pC, pU - pC));
+        vec3 n2 = normalize(cross(pC - pL, pC - pD));
+        float crease = 1.0 - smoothstep(0.7, 0.9, dot(n1, n2));
+        edge = max(outline, crease);
+    }
+    return 1.0 - edge * fade * BLOCK_EDGE_STRENGTH;
+}
+#endif
+
 vec3 acesFilm(vec3 x) {
     return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
 }
@@ -284,6 +320,9 @@ void main() {
         f += vec3(1.0, 0.85, 0.6) * exp(-length((uv - sunUV) * vec2(aspect, 1.0)) * 12.0) * 0.5;   // glare
         col += f * flareSun.z;
     }
+#endif
+#ifdef BLOCK_EDGES
+    col *= blockEdges(texcoord);
 #endif
     col *= exposure;
     // White balance: negative = cooler/bluer, positive = warmer/golden (brightness kept)

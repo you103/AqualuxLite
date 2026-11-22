@@ -203,6 +203,8 @@ const float drynessHalfLife = 600.0;
 #define LENS_FLARE_STRENGTH 1.0     // [0.25 0.5 1.0 1.5 2.0]
 #define UNDERWATER_SHAFTS           // Sunbeams through the water while swimming
 #define AMBIENT_OCCLUSION           // Soft contact shadows in corners and under ledges
+#define BLOCK_EDGES                 // Thin dark lines on block edges, so blocks read as 3D cubes
+#define BLOCK_EDGE_STRENGTH 0.3     // [0.15 0.2 0.3 0.4 0.5 0.7]
 #define AO_STRENGTH 0.6             // [0.2 0.4 0.6 0.8 1.0]
 #define AO_SAMPLES 6                // [4 6 8 12]
 
@@ -275,6 +277,8 @@ const float drynessHalfLife = 600.0;
 #ifdef HIGH_CIRRUS
 #endif
 #ifdef CLOUD_VARIETY
+#endif
+#ifdef BLOCK_EDGES
 #endif
 #ifdef RAINBOWS
 #endif
