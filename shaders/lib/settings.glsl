@@ -89,6 +89,7 @@ const float ambientOcclusionLevel    = 1.0;   // [0.0 0.25 0.5 0.75 1.0]
 #define CLOUD_LAYERS 3        // [1 2 3 4 5]
 #define CLOUD_LAYER2_HEIGHT 128.0   // [64.0 96.0 128.0 160.0 192.0 256.0]
 #define HIGH_CIRRUS           // Thin wispy streaks very high in the sky
+#define CLOUD_VARIETY         // Realistic clouds: the cloud type changes randomly over time
 #define BLOCKY_CLOUD_SIZE 12.0       // [6.0 8.0 12.0 16.0 24.0]
 #define BLOCKY_CLOUD_THICKNESS 10.0  // [4.0 6.0 8.0 10.0 12.0 16.0]
 #define BLOCKY_SIZE_FALLOFF 0.08     // [0.0 0.04 0.08 0.12 0.16]
@@ -272,6 +273,8 @@ const float drynessHalfLife = 600.0;
 #ifdef BORDER_FOG
 #endif
 #ifdef HIGH_CIRRUS
+#endif
+#ifdef CLOUD_VARIETY
 #endif
 #ifdef RAINBOWS
 #endif

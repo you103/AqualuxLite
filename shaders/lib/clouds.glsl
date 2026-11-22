@@ -28,6 +28,49 @@ float cNoise(vec2 p) {
 // Drifts with the breeze, and faster on windy days (Wind: windTime runs faster then)
 vec2 cloudWind() { return vec2(0.004, 0.0015) * CLOUD_SPEED * frameTimeCounter + vec2(0.004, 0.0015) * (CLOUD_SPEED * 1.5 * WIND) * windTime; }
 
+// ---------------- Changing cloud types (Realistic style, Cloud Variety) ----------------
+// Every half Minecraft day (10 minutes) the sky picks a random cloud type. When it changes,
+// the old clouds dissolve over about a minute and the new ones build up (the pattern
+// switches while the sky is clear, so nothing pops). Everything that reads the clouds
+// (shadows, reflections, distant terrain) goes through these, so it all agrees.
+//   A = (pattern scale, coverage change, tallness, thickness), B = (puffiness, cirrus amount)
+#if CLOUD_STYLE == 0 && defined CLOUD_VARIETY
+float cloudCycle() { return float(worldDay) * 2.0 + float(worldTime) / 12000.0; }
+float cloudTypeOf(float k) { return floor(cHash(vec2(k, 91.7)) * 5.999); }
+void cloudTypeParams(float t, out vec4 A, out vec2 B) {
+    if      (t < 0.5) { A = vec4(1.0,  0.00, 5.0, 1.00); B = vec2(1.0, 1.0); } // fair-weather cumulus
+    else if (t < 1.5) { A = vec4(2.2, -0.06, 4.0, 0.60); B = vec2(1.4, 0.8); } // scattered small puffs
+    else if (t < 2.5) { A = vec4(0.7, -0.05, 9.0, 2.00); B = vec2(1.0, 0.4); } // big towering cumulus
+    else if (t < 3.5) { A = vec4(1.4,  0.24, 2.5, 0.55); B = vec2(0.6, 0.0); } // overcast stratocumulus
+    else if (t < 4.5) { A = vec4(1.3, -0.17, 4.0, 0.70); B = vec2(1.2, 2.5); } // mostly clear, lots of cirrus
+    else              { A = vec4(3.0,  0.06, 2.0, 0.35); B = vec2(1.6, 1.2); } // altocumulus: a sheet of small puffs
+}
+float cloudTypeNow() { return cloudTypeOf(floor(cloudCycle())); }
+// 1 normally, falling to 0 right at a change to (or from) a different type
+float cloudTypeFade() {
+    float cyc = cloudCycle(), k = floor(cyc), f = fract(cyc);
+    float other = f < 0.5 ? cloudTypeOf(k - 1.0) : cloudTypeOf(k + 1.0);
+    return other != cloudTypeOf(k) ? smoothstep(0.0, 0.06, min(f, 1.0 - f)) : 1.0;
+}
+vec4 cloudTypeA() {
+    vec4 A; vec2 B;
+    cloudTypeParams(cloudTypeNow(), A, B);
+    A.y -= 1.0 - cloudTypeFade(); // the old clouds dissolve, the new ones build up
+    return A;
+}
+vec2 cloudTypeB() {
+    vec4 A; vec2 B;
+    cloudTypeParams(cloudTypeNow(), A, B);
+    B.y *= cloudTypeFade();
+    return B;
+}
+vec2 cloudTypeSeed() { return cloudTypeNow() * vec2(23.1, -41.7); }
+#else
+vec4 cloudTypeA() { return vec4(1.0, 0.0, 5.0, 1.0); }
+vec2 cloudTypeB() { return vec2(1.0); }
+vec2 cloudTypeSeed() { return vec2(0.0); }
+#endif
+
 // ---------------- Layers ----------------
 // A layer is vec4(base height, thickness, coverage change, pattern seed).
 // The upper layer is thinner, a bit sparser, has its own pattern and moves faster.
@@ -37,9 +80,10 @@ vec2 cloudWind() { return vec2(0.004, 0.0015) * CLOUD_SPEED * frameTimeCounter +
 // the last, thinner, a bit sparser and with its own pattern
 vec4 cloudLayerN(int i) {
     float k = float(i);
-    if (i == 0) return vec4(CLOUD_HEIGHT, BLOCKY_STYLE ? BLOCKY_CLOUD_THICKNESS : CLOUD_THICKNESS, 0.0, 0.0);
+    float thick = cloudTypeA().w; // (cloud type: thicker or thinner clouds)
+    if (i == 0) return vec4(CLOUD_HEIGHT, BLOCKY_STYLE ? BLOCKY_CLOUD_THICKNESS : CLOUD_THICKNESS * thick, 0.0, 0.0);
     return vec4(CLOUD_HEIGHT + CLOUD_LAYER2_HEIGHT * k,
-                BLOCKY_STYLE ? BLOCKY_CLOUD_THICKNESS * max(0.85 - 0.1 * k, 0.45) : max(30.0 - 4.0 * k, 14.0),
+                BLOCKY_STYLE ? BLOCKY_CLOUD_THICKNESS * max(0.85 - 0.1 * k, 0.45) : max(30.0 - 4.0 * k, 14.0) * thick,
                 -0.04 - 0.03 * k, k);
 }
 vec4 cloudLayer1() { return cloudLayerN(0); }
@@ -51,14 +95,20 @@ vec2 cloudHeightBand() {
 }
 vec2 layerWind(vec4 L) { return cloudWind() * (1.0 + 0.35 * L.w); }
 vec2 layerSeed(vec4 L) { return L.w * vec2(37.3, -19.1); }
+// Where a point of the realistic/stylized clouds is in their noise pattern (A: cloud type;
+// the wind is scaled with the pattern so clouds drift at the same speed whatever their size)
+vec2 cloudUV(vec2 xz, vec4 L, vec4 A) { return (xz * 0.0045 + layerWind(L)) * A.x + layerSeed(L) + cloudTypeSeed(); }
+// 1 - how much of the sky this layer covers
+float cloudCut(vec4 L, vec4 A) { return 1.0 - (CLOUD_COVERAGE + L.z + rainStrength * 0.2 + A.y); }
 
 // > 0 inside a cloud column; larger = taller/denser
 float cloudShape(vec2 xz, bool detail, vec4 L) {
-    vec2 uv = xz * 0.0045 + layerWind(L) + layerSeed(L);
+    vec4 A = cloudTypeA();
+    vec2 uv = cloudUV(xz, L, A);
     float n = cNoise(uv) * 0.5 + cNoise(uv * 2.03 + 17.1) * 0.25;
     float w = 0.75;
     if (detail) { n += cNoise(uv * 4.07 + 41.3) * 0.125; w = 0.875; }
-    return n / w - (1.0 - (CLOUD_COVERAGE + L.z + rainStrength * 0.2));
+    return n / w - cloudCut(L, A);
 }
 
 #if CLOUD_STYLE == 2
@@ -78,26 +128,29 @@ float cloudDensity(vec3 p, bool detail, vec4 L) {
     // So clear sky between clouds and the solid middle of a cloud skip most of the noise
     // lookups (the bulk of the cost of clouds). Exact.
     float base = smoothstep(0.0, CLOUD_BASE, h);
-    vec2 uv = p.xz * 0.0045 + layerWind(L) + layerSeed(L);
-    float c = 1.0 - (CLOUD_COVERAGE + L.z + rainStrength * 0.2);
+    vec4 A = cloudTypeA();      // cloud type (x scale, y coverage, z tallness)
+    float K = A.z;              // how fast tops rise with the noise: higher = taller towers
+    float puff = cloudTypeB().x; // how strongly the edges break up into puffs
+    vec2 uv = cloudUV(p.xz, L, A);
+    float c = cloudCut(L, A);
     float n = cNoise(uv) * 0.5;
     if (!detail) {
-        if (((n + 0.25) / 0.75 - c) * 5.0 - h <= 0.0) return 0.0;
-        if (((n / 0.75 - c) * 5.0 - h) * CLOUD_EDGE >= 1.0) return base;
+        if (((n + 0.25) / 0.75 - c) * K - h <= 0.0) return 0.0;
+        if (((n / 0.75 - c) * K - h) * CLOUD_EDGE >= 1.0) return base;
         n += cNoise(uv * 2.03 + 17.1) * 0.25;
-        return clamp(((n / 0.75 - c) * 5.0 - h) * CLOUD_EDGE, 0.0, 1.0) * base;
+        return clamp(((n / 0.75 - c) * K - h) * CLOUD_EDGE, 0.0, 1.0) * base;
     }
-    float erodeMax = 0.09 + 0.06 * h;
-    if (((n + 0.375) / 0.875 - c) * 5.0 - h <= 0.0) return 0.0;                          // can't reach 0
-    if (((n / 0.875 - c - erodeMax) * 5.0 - h) * CLOUD_EDGE >= 1.0) return base;          // can't drop below 1
+    float erodeMax = (0.09 + 0.06 * h) * puff;
+    if (((n + 0.375) / 0.875 - c) * K - h <= 0.0) return 0.0;                          // can't reach 0
+    if (((n / 0.875 - c - erodeMax) * K - h) * CLOUD_EDGE >= 1.0) return base;          // can't drop below 1
     n += cNoise(uv * 2.03 + 17.1) * 0.25;
-    if (((n + 0.125) / 0.875 - c) * 5.0 - h <= 0.0) return 0.0;
-    if (((n / 0.875 - c - erodeMax) * 5.0 - h) * CLOUD_EDGE >= 1.0) return base;
+    if (((n + 0.125) / 0.875 - c) * K - h <= 0.0) return 0.0;
+    if (((n / 0.875 - c - erodeMax) * K - h) * CLOUD_EDGE >= 1.0) return base;
     float s = (n + cNoise(uv * 4.07 + 41.3) * 0.125) / 0.875 - c;
-    // Height-skewed detail noise erodes the edges into puffs
-    vec2 q = p.xz * 0.04 + vec2(h * 3.1, -h * 2.3) + layerWind(L) * 9.0 + layerSeed(L);
-    s -= cNoise(q) * (0.06 + 0.06 * h) + cNoise(q * 2.7 + 5.3) * 0.03;
-    return clamp((s * 5.0 - h) * CLOUD_EDGE, 0.0, 1.0) * base;
+    // Height-skewed detail noise erodes the edges into puffs (smaller puffs for smaller clouds)
+    vec2 q = (p.xz * 0.04 + layerWind(L) * 9.0) * sqrt(A.x) + vec2(h * 3.1, -h * 2.3) + layerSeed(L);
+    s -= (cNoise(q) * (0.06 + 0.06 * h) + cNoise(q * 2.7 + 5.3) * 0.03) * puff;
+    return clamp((s * K - h) * CLOUD_EDGE, 0.0, 1.0) * base;
 }
 
 // ---------------- Blocky cloud grid (styles 1 and 3) ----------------
@@ -503,7 +556,7 @@ vec4 renderCirrus(vec3 dirW, vec3 lightCol, vec3 ambientCol) {
     vec2 q  = vec2(uv.x * 0.6 + uv.y * 0.8, (uv.y * 0.6 - uv.x * 0.8) * 3.0); // streaks along the wind
     float n = cNoise(q) * 0.55 + cNoise(q * 2.3 + 7.7) * 0.3 + cNoise(q * 5.1 + 3.1) * 0.15;
     float patches = smoothstep(0.5, 0.8, cNoise(uv * 0.3 + 3.7)); // cirrus comes in patches
-    float c = smoothstep(0.86 - CLOUD_COVERAGE * 0.45, 0.98, n) * 0.42 * patches
+    float c = smoothstep(0.86 - CLOUD_COVERAGE * 0.45, 0.98, n) * 0.42 * min(patches * cloudTypeB().y, 1.0)
             * smoothstep(0.01, 0.15, abs(dirW.y)) * exp(-cloudHazeDist(t, dirW) * 0.00012);
     return vec4((lightCol * 0.55 + ambientCol * 1.3) * c, 1.0 - c);
 }
@@ -558,8 +611,9 @@ float cloudCoverAt(vec2 xz, vec4 L) {
 #else
     // = clamp(cloudShape(xz, false, L) * 6.0, 0.0, 1.0), skipping the second octave where it
     // can't change the result (it adds at most 0.25)
-    vec2 uv = xz * 0.0045 + layerWind(L) + layerSeed(L);
-    float c = 1.0 - (CLOUD_COVERAGE + L.z + rainStrength * 0.2);
+    vec4 A = cloudTypeA();
+    vec2 uv = cloudUV(xz, L, A);
+    float c = cloudCut(L, A);
     float n = cNoise(uv) * 0.5;
     if ((n + 0.25) / 0.75 - c <= 0.0) return 0.0;
     if ((n / 0.75 - c) * 6.0 >= 1.0) return 1.0;
@@ -574,8 +628,9 @@ float cloudCoverRough(vec2 xz, vec4 L) {
 #if BLOCKY_STYLE
     return cloudCoverAt(xz, L);
 #else
-    vec2 uv = xz * 0.0045 + layerWind(L) + layerSeed(L);
-    float c = 1.0 - (CLOUD_COVERAGE + L.z + rainStrength * 0.2);
+    vec4 A = cloudTypeA();
+    vec2 uv = cloudUV(xz, L, A);
+    float c = cloudCut(L, A);
     return clamp(((cNoise(uv) * 0.5 + 0.125) / 0.75 - c) * 6.0, 0.0, 1.0);
 #endif
 }
