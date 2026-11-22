@@ -145,6 +145,12 @@ void main() {
     float nl = clamp(dot(normal, lightDir), 0.0, 1.0);
     offs *= 1.0 + SHADOW_GRAZE_OFFSET * sqrt(1.0 - nl * nl);
     playerPos += (foliage ? wLight : wNormal) * offs;
+    // Grass, flowers and crops are crossed flat pictures: a point on one half, nudged only a
+    // little toward the sun, often lands in the shadow of the other half, and as the plant
+    // sways that flips on and off (black flicker, worst with Fast foliage shadows, where one
+    // corner flipping darkens the whole plant). Look past the plant's own block instead.
+    // Shadows of trees, walls and other plants still fall on it.
+    if (material > 1.5 && material < 2.5) playerPos += wLight * 0.6;
     shadowPos = (shadowProjection * (shadowModelView * vec4(playerPos, 1.0))).xyz;
 #endif
     vertSunShadow = -1.0;
